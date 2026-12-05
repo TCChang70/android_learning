@@ -1,0 +1,2399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Java SE 17 / 21 OCP 認證模擬試題互動分析與實戰系統</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chosen Palette: Warm Stone & Slate Harmony (Ground: #fafaf9 / stone-50, Cards: #ffffff, Text: #1c1917 / stone-900, Primary Accent: #0f766e / teal-700, Secondary Accent: #b45309 / amber-700) -->
+  <!-- Application Structure Plan: Designed a multi-view single-page analytical & interactive learning hub consisting of 4 functional tabs: (1) 考情總覽與架構儀表板 (Overview & Architecture Dashboard) providing macro analytics of the 50 questions across 13 units, A-series exam objectives, and Top-20 traps using interactive Chart.js visualizations; (2) 互動模擬實戰演練 (Interactive Exam & Practice Simulator) allowing users to filter by unit/tag, practice with instant code syntax highlighting, immediate answer feedback, and explanation drill-downs; (3) 高頻陷阱與考點圖譜 (Trap & Objective Explorer) organizing the A-1~A-15 objectives and Trap 1~20 insights for targeted conceptual synthesis; and (4) 快速對答案總表與檢索 (Quick Answer Matrix) offering a high-density searchable reference grid. This non-linear architecture transforms a linear 50-question exam document into an active diagnostic and study tool. -->
+  <!-- Visualization & Content Choices: 1. Unit Distribution Horizontal Bar Chart (Chart.js Canvas) -> Inform & Compare question weight across 13 syllabus units -> Clickable/hoverable tooltips -> Clarifies exam focus areas. 2. Exam Objectives vs. Trap Density Doughnut/Bar Chart (Chart.js Canvas) -> Organize & Compare Trap-tagged vs Standard concept questions -> Interactive toggle -> Highlights high-risk pitfalls. 3. Interactive Question Simulator (HTML/Tailwind + Vanilla JS) -> Active Learning & Drill-down -> Unit/Trap filters, instant answer verification, and formatted Java code blocks -> Replaces passive reading with active testing. 4. Quick Answer Grid (HTML Grid + JS Modal/Jump) -> Inform & Organize -> Click any cell (01-50) to jump directly to its full question and explanation. NO SVG used. NO Mermaid JS used. -->
+  <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+  <style>
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 650px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 320px;
+      max-height: 400px;
+    }
+    @media (min-width: 768px) {
+      .chart-container {
+        height: 360px;
+      }
+    }
+    .code-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: #1c1917;
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: #44403c;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-teal-700 text-white font-bold text-lg shadow-xs">
+            ☕
+          </span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">
+              Java SE 17 / 21 OCP 認證模擬試題分析與實戰系統
+            </h1>
+            <p class="text-xs text-stone-500">
+              1Z0-829 / 1Z0-830 全真 50 題庫・高頻考點 (A-1~A-15) 與易錯陷阱 (Top 20) 深度解析
+            </p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex flex-wrap gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200" aria-label="主要功能導覽">
+          <button onclick="switchTab('overview')" id="tab-overview" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-teal-800 shadow-xs">
+            📊 考情總覽與分析
+          </button>
+          <button onclick="switchTab('simulator')" id="tab-simulator" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-stone-600 hover:text-stone-900">
+            💻 互動模擬實戰
+          </button>
+          <button onclick="switchTab('traps')" id="tab-traps" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-stone-600 hover:text-stone-900">
+            ⚠️ 考點與陷阱圖譜
+          </button>
+          <button onclick="switchTab('matrix')" id="tab-matrix" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-stone-600 hover:text-stone-900">
+            📋 快速對答案總表
+          </button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: 考情總覽與架構儀表板 (OVERVIEW DASHBOARD)                     -->
+    <!-- ===================================================================== -->
+    <section id="view-overview" class="space-y-6">
+      <!-- Section Context Introduction -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-2 max-w-3xl">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+              測驗結構與數據洞察
+            </span>
+            <h2 class="text-xl sm:text-2xl font-bold text-stone-900">
+              全方位掌握 Java OCP 核心考綱與命題分佈
+            </h2>
+            <p class="text-sm text-stone-600 leading-relaxed">
+              本儀表板將 50 道完整單選模擬試題進行結構化拆解，涵蓋 <strong>13 個核心知識單元</strong>、<strong>15 項高頻認證考點（A-1 至 A-15）</strong>，以及 <strong>20 個高淘汰率易錯陷阱（Trap 1 至 Trap 20）</strong>。透過下方視覺化圖表與即時作答統計，您可以快速識別考試重點權重，並點擊任何單元直接進入針對性演練。
+            </p>
+          </div>
+          <div class="flex shrink-0 gap-3">
+            <button onclick="switchTab('simulator')" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow-xs transition-colors">
+              立即開始 50 題實戰 →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+          <div class="text-xs font-semibold text-stone-500 uppercase tracking-wider">總題庫規模</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-stone-900">50</span>
+            <span class="text-xs font-medium text-stone-500">道完整程式碼單選題</span>
+          </div>
+          <p class="mt-2 text-xs text-stone-600">涵蓋 Java 17 至 Java 21 LTS 新特性與底層規範</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+          <div class="text-xs font-semibold text-stone-500 uppercase tracking-wider">知識單元覆蓋</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-teal-700">13</span>
+            <span class="text-xs font-medium text-stone-500">大主題模組</span>
+          </div>
+          <p class="mt-2 text-xs text-stone-600">從基礎型別推斷、並行鎖機制到 JPMS 模組系統</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+          <div class="text-xs font-semibold text-stone-500 uppercase tracking-wider">高頻考點與陷阱</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-3xl font-extrabold text-amber-700">35</span>
+            <span class="text-xs font-medium text-stone-500">項標記（15 考點 + 20 陷阱）</span>
+          </div>
+          <p class="mt-2 text-xs text-stone-600">精準標註編譯期錯誤、執行期例外與語法細節</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+          <div class="text-xs font-semibold text-stone-500 uppercase tracking-wider">您的即時演練進度</div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpi-answered" class="text-3xl font-extrabold text-stone-900">0</span>
+            <span class="text-xs font-medium text-stone-500">/ 50 題（正確率 <span id="kpi-accuracy" class="font-bold text-teal-700">0%</span>）</span>
+          </div>
+          <p class="mt-2 text-xs text-stone-600">OCP 認證建議目標正確率需達 68%（34 題）以上</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart 1: 13 Units Distribution -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-stone-200 shadow-xs flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-stone-900">各知識單元題數分佈（共 13 單元）</h3>
+            <p class="text-xs text-stone-500 mt-1">
+              顯示每個技術單元的命題數量。其中「基本型別與 var」（6 題）、「集合框架」（5 題）與「Stream API」（5 題）佔比最高，為核心得分區。
+            </p>
+          </div>
+          <div class="chart-container flex-1">
+            <canvas id="unitDistributionChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Question Type & Trap Composition -->
+        <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-stone-200 shadow-xs flex flex-col">
+          <div class="mb-4">
+            <h3 class="text-base font-bold text-stone-900">考題結果類型與陷阱比例分析</h3>
+            <p class="text-xs text-stone-500 mt-1">
+              統計 50 題的正確答案類型分佈：包含正常輸出結果、編譯期失敗（Compilation Fails）與執行期拋出例外（Runtime Exception）。
+            </p>
+          </div>
+          <div class="chart-container flex-1">
+            <canvas id="outcomeTypeChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Unit Jump Cards -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
+        <div class="mb-4">
+          <h3 class="text-base font-bold text-stone-900">13 大知識單元快速導覽</h3>
+          <p class="text-xs text-stone-500 mt-1">點擊任一單元卡片，可直接篩選該單元的模擬試題並開始練習。</p>
+        </div>
+        <div id="unit-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: 互動模擬實戰演練 (INTERACTIVE SIMULATOR)                      -->
+    <!-- ===================================================================== -->
+    <section id="view-simulator" class="hidden space-y-6">
+      <!-- Section Context Introduction -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1.5 max-w-3xl">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+              互動測驗與即時詳解
+            </span>
+            <h2 class="text-xl font-bold text-stone-900">模擬試題實戰演練區</h2>
+            <p class="text-sm text-stone-600">
+              您可以透過單元選單、考點／陷阱標籤或作答狀態篩選題目。點選任一選項後，系統會立即比對標準答案並展開逐行程式碼解析。
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="resetProgress()" class="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-stone-700 text-xs font-semibold transition-colors">
+              🔄 清除作答紀錄
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Controls Bar -->
+        <div class="mt-5 pt-4 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label for="filter-unit" class="block text-xs font-semibold text-stone-600 mb-1">1. 依知識單元篩選</label>
+            <select id="filter-unit" onchange="applyFilters()" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-800 focus:outline-none focus:border-teal-700">
+              <option value="ALL">全部單元（共 50 題）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-tag" class="block text-xs font-semibold text-stone-600 mb-1">2. 依考點或陷阱標籤篩選</label>
+            <select id="filter-tag" onchange="applyFilters()" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-800 focus:outline-none focus:border-teal-700">
+              <option value="ALL">全部標籤（A-1~A-15 / Trap 1~20）</option>
+              <option value="TRAP_ONLY">⚠️ 僅顯示包含 Trap 陷阱的題目</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-status" class="block text-xs font-semibold text-stone-600 mb-1">3. 依作答狀態篩選</label>
+            <select id="filter-status" onchange="applyFilters()" class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-800 focus:outline-none focus:border-teal-700">
+              <option value="ALL">全部題目</option>
+              <option value="UNANSWERED">尚未作答</option>
+              <option value="WRONG">僅看答錯題目（錯題複習）</option>
+              <option value="CORRECT">已答對題目</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="filter-search" class="block text-xs font-semibold text-stone-600 mb-1">4. 關鍵字或題號搜尋</label>
+            <input type="text" id="filter-search" oninput="applyFilters()" placeholder="例：sealed, var, 19..." class="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-xs sm:text-sm text-stone-800 focus:outline-none focus:border-teal-700" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulator Workspace: Question Card + Mini Navigator -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Main Question Display (8 cols) -->
+        <div id="question-workspace" class="lg:col-span-8 bg-white rounded-2xl border border-stone-200 shadow-xs overflow-hidden">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Side Navigator & Live Stats (4 cols) -->
+        <aside class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl p-5 border border-stone-200 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-stone-900">篩選題目導覽器</h3>
+              <span id="filtered-count-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
+                50 題
+              </span>
+            </div>
+            <div id="mini-nav-grid" class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-5 gap-1.5 max-h-80 overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+            <div class="mt-4 pt-3 border-t border-stone-100 flex flex-wrap gap-3 text-[11px] text-stone-500">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-teal-600"></span> 答對</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-rose-600"></span> 答錯</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-stone-200"></span> 未作答</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: 高頻考點與陷阱圖譜 (TRAPS & OBJECTIVES EXPLORER)              -->
+    <!-- ===================================================================== -->
+    <section id="view-traps" class="hidden space-y-6">
+      <!-- Section Context Introduction -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+          考點溯源與知識圖譜
+        </span>
+        <h2 class="text-xl font-bold text-stone-900 mt-2">高頻考點（A-1 ~ A-15）與易錯陷阱（Trap 1 ~ 20）對照索引</h2>
+        <p class="text-sm text-stone-600 mt-1.5 leading-relaxed">
+          本區將試卷中的所有考點標籤系統化整理。點擊任一考點或陷阱卡片，即可檢視該規則的核心概念摘要，並一鍵跳轉至對應的實戰演練題目。
+        </p>
+
+        <!-- Toggle between Objectives and Traps -->
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button onclick="renderKnowledgeMap('ALL')" id="km-btn-all" class="km-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-teal-700 text-white">
+            全部顯示（35 項）
+          </button>
+          <button onclick="renderKnowledgeMap('OBJ')" id="km-btn-obj" class="km-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200">
+            📘 高頻考點 A-1 ~ A-15（15 項）
+          </button>
+          <button onclick="renderKnowledgeMap('TRAP')" id="km-btn-trap" class="km-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200">
+            ⚠️ 易錯陷阱 Trap 1 ~ 20（20 項）
+          </button>
+        </div>
+      </div>
+
+      <div id="knowledge-map-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: 快速對答案總表 (QUICK ANSWER MATRIX)                          -->
+    <!-- ===================================================================== -->
+    <section id="view-matrix" class="hidden space-y-6">
+      <!-- Section Context Introduction -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-stone-100 text-stone-700 border border-stone-200">
+              附錄標準答案總表
+            </span>
+            <h2 class="text-xl font-bold text-stone-900 mt-1.5">50 題標準答案與考點速查矩陣</h2>
+            <p class="text-sm text-stone-600 mt-1">
+              點擊表格中的任意題號（01 ~ 50），即可在下方檢視該題的完整程式碼、標準答案與詳解，或直接跳轉至互動實戰模式。
+            </p>
+          </div>
+          <button onclick="toggleMatrixAnswers()" id="toggle-matrix-btn" class="px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-900 text-white text-xs font-semibold self-start sm:self-auto">
+            👁️ 顯示 / 隱藏標準答案
+          </button>
+        </div>
+      </div>
+
+      <!-- 5x10 Matrix Grid -->
+      <div class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs overflow-x-auto">
+        <div id="answer-matrix-container" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5 min-w-[300px]">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Selected Question Quick Inspector -->
+      <div id="matrix-inspector" class="bg-white rounded-2xl p-6 border border-stone-200 shadow-xs">
+        <p class="text-sm text-stone-500 text-center py-4">
+          👆 請點擊上方任一題號方塊，在此檢視該題題目與詳細解析。
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-stone-200 bg-white mt-12 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone-500">
+      <div>Java SE 17 / 21 OCP 認證模擬試題互動分析系統（1Z0-829 / 1Z0-830）</div>
+      <div>全 50 題完整題庫・支援離線本地端作答進度儲存</div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 完整 50 題來源報告資料庫 (Source Report Data)
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        id: 1,
+        unit: "第 1 單元：基本型別、運算子與 var",
+        tags: ["A-1"],
+        outcomeType: "COMPILE_ERROR",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.*;
+
+public class Q01 {
+    public static void main(String[] args) {
+        var list = new ArrayList<>();
+        list.add("Java");
+        list.add(21);
+        var item = list.get(0);
+        System.out.println(item.length());
+    }
+}`,
+        options: [
+          "4",
+          "Java",
+          "編譯失敗（Compilation fails）",
+          "執行時期拋出 ClassCastException"
+        ],
+        answer: 2,
+        explanation: "new ArrayList<>() 無目標型別，編譯器會將其推斷為 ArrayList<Object>，因此取出的 item 型別為 Object，Object 類別沒有 length() 方法，導致編譯失敗。"
+      },
+      {
+        id: 2,
+        unit: "第 1 單元：基本型別、運算子與 var",
+        tags: ["A-1", "Trap 7"],
+        outcomeType: "COMPILE_ERROR",
+        prompt: "請問下列程式在哪一行會發生編譯錯誤？",
+        code: `public class Q02 {
+    var count = 10; // Line 2
+    public static void main(String[] args) {
+        var x = 5;  // Line 4
+        var y = null; // Line 5
+        x = "hello"; // Line 6
+    }
+}`,
+        options: [
+          "僅 Line 2 與 Line 5",
+          "僅 Line 5 與 Line 6",
+          "Line 2、Line 5 與 Line 6 皆會編譯失敗",
+          "程式可正常編譯並執行"
+        ],
+        answer: 2,
+        explanation: "Line 2：var 只能用於區域變數，不可作為類別欄位；Line 5：var 不可初始化為 null（無法推斷型別）；Line 6：x 的型別在 Line 4 已固定為 int，不可改賦值為 String。"
+      },
+      {
+        id: 3,
+        unit: "第 1 單元：基本型別、運算子與 var",
+        tags: ["A-2"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q03 {
+    static void print(long x) { System.out.print("long "); }
+    static void print(Integer x) { System.out.print("Integer "); }
+    static void print(int... x) { System.out.print("varargs "); }
+
+    public static void main(String[] args) {
+        int a = 10;
+        print(a);
+    }
+}`,
+        options: [
+          "long ",
+          "Integer ",
+          "varargs ",
+          "編譯失敗（曖昧的方法呼叫）"
+        ],
+        answer: 0,
+        explanation: "多載解析順序：階段 1（不裝箱、不 varargs 的精確/寬廣化）優先於階段 2（裝箱）與階段 3（varargs）。int 寬廣化（widening）為 long 屬於階段 1，因此輸出 \"long \"。"
+      },
+      {
+        id: 4,
+        unit: "第 1 單元：基本型別、運算子與 var",
+        tags: ["A-2", "Trap 5", "Trap 6"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q04 {
+    static void calc(float f) { System.out.print("F "); }
+    static void calc(double d) { System.out.print("D "); }
+
+    public static void main(String[] args) {
+        var r = Math.round(3.5f);
+        calc(r);
+        calc(3.5);
+    }
+}`,
+        options: [
+          "F F ",
+          "F D ",
+          "D D ",
+          "編譯失敗"
+        ],
+        answer: 1,
+        explanation: "Math.round(float) 回傳型別為 int，int 寬廣化匹配 float（印出 \"F \"）；而 3.5 預設為 double，double 不會自動窄化成 float，因此匹配 double（印出 \"D \"）。"
+      },
+      {
+        id: 5,
+        unit: "第 1 單元：基本型別、運算子與 var",
+        tags: ["Trap 1", "Trap 2", "Trap 3"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q05 {
+    public static void main(String[] args) {
+        boolean b = Boolean.valueOf("1");
+        int hex = Integer.valueOf("a", 16);
+        int bit = ~hex;
+        System.out.println(b + " " + bit);
+    }
+}`,
+        options: [
+          "true -10",
+          "false -11",
+          "false -10",
+          "執行時期拋出 NumberFormatException"
+        ],
+        answer: 1,
+        explanation: "Boolean.valueOf(String) 只有忽略大小寫的 \"true\" 會回傳 true，故 \"1\" 得到 false；16 進位的 \"a\" 為 10；位元反轉運算 ~n = -n - 1，故 ~10 = -11。"
+      },
+      {
+        id: 6,
+        unit: "第 1 單元：基本型別、運算子與 var",
+        tags: ["Trap 4"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q06 {
+    public static void main(String[] args) {
+        int c = 0;
+        boolean res = (c++ == 0) || (c++ == 1) & (c++ == 2);
+        System.out.println(res + " " + c);
+    }
+}`,
+        options: [
+          "true 1",
+          "true 2",
+          "true 3",
+          "false 2"
+        ],
+        answer: 0,
+        explanation: "雖然 & 的運算子優先權高於 ||，但運算式由左至右求值。|| 左側 (c++ == 0) 評估為 true（此時 c 變為 1），由於 || 具有短路（short-circuit）特性，右側整個複合運算式都不會執行，故最終 res 為 true，c 為 1。"
+      },
+      {
+        id: 7,
+        unit: "第 2 單元：初始化順序與建構子",
+        tags: ["A-3"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `class Parent {
+    static { System.out.print("1 "); }
+    { System.out.print("2 "); }
+    Parent() { System.out.print("3 "); }
+}
+
+public class Q07 extends Parent {
+    static { System.out.print("4 "); }
+    { System.out.print("5 "); }
+    Q07() { System.out.print("6 "); }
+
+    public static void main(String[] args) {
+        new Q07();
+    }
+}`,
+        options: [
+          "1 4 2 3 5 6 ",
+          "1 2 3 4 5 6 ",
+          "4 1 5 6 2 3 ",
+          "1 4 2 5 3 6 "
+        ],
+        answer: 0,
+        explanation: "類別載入階段先執行父類別 static 區塊再執行子類別 static 區塊（1 4）；接著建立物件實例時，先執行父類別的實例初始化區塊與建構子（2 3），最後執行子類別的實例初始化區塊與建構子（5 6）。"
+      },
+      {
+        id: 8,
+        unit: "第 2 單元：初始化順序與建構子",
+        tags: ["Trap 11"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的編譯與執行結果為何？",
+        code: `public class Q08 {
+    private final int code;
+    {
+        // 實例初始化區塊未指派 code
+    }
+    public Q08() {
+        this(200);
+    }
+    public Q08(int code) {
+        this.code = code;
+    }
+    public static void main(String[] args) {
+        System.out.println(new Q08().code);
+    }
+}`,
+        options: [
+          "200",
+          "0",
+          "編譯失敗：無參數建構子中未初始化 code",
+          "編譯失敗：實例初始化區塊必須初始化 final 欄位"
+        ],
+        answer: 0,
+        explanation: "空白 final 欄位必須在每個建構路徑完成前被確實指派一次。Q08() 透過 this(200) 委派給 Q08(int)，而 Q08(int) 已經初始化了 code，因此編譯成功並輸出 200。"
+      },
+      {
+        id: 9,
+        unit: "第 2 單元：初始化順序與建構子",
+        tags: ["A-3", "Trap 10"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q09 {
+    private int val = 1;
+    {
+        val += 2;
+    }
+    public Q09() {
+        val *= 3;
+    }
+    public static void main(String[] args) {
+        System.out.println(new Q09().val);
+    }
+}`,
+        options: [
+          "3",
+          "5",
+          "9",
+          "編譯失敗"
+        ],
+        answer: 2,
+        explanation: "物件建立順序：super() → 欄位初始化（val = 1）→ 實例初始化區塊（val += 2 變成 3）→ 建構子本體（val *= 3 變成 9）。"
+      },
+      {
+        id: 10,
+        unit: "第 3 單元：介面、Record 與 Enum",
+        tags: ["A-4", "Trap 12"],
+        outcomeType: "COMPILE_ERROR",
+        prompt: "請問下列程式哪一行會發生編譯錯誤？",
+        code: `interface Logger {
+    int MAX = 100; // Line 2
+    private void audit() { System.out.println("audit"); } // Line 3
+    static void info() { System.out.println("info"); } // Line 4
+    default void log() { audit(); } // Line 5
+}
+
+public class Q10 implements Logger {
+    public static void main(String[] args) {
+        Q10 app = new Q10();
+        app.log(); // Line 11
+        app.info(); // Line 12
+    }
+}`,
+        options: [
+          "Line 3",
+          "Line 5",
+          "Line 11",
+          "Line 12"
+        ],
+        answer: 3,
+        explanation: "介面中的 static 方法不會被實作類別繼承，只能透過「介面名稱.方法()」（即 Logger.info()）呼叫，透過 app.info() 呼叫會導致 Line 12 編譯失敗。"
+      },
+      {
+        id: 11,
+        unit: "第 3 單元：介面、Record 與 Enum",
+        tags: ["A-6", "Trap 14", "Trap 15"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列哪一個 record 定義可以通過編譯？",
+        code: `// 選項 A
+record R1(int x) {
+    private int y = 10;
+}
+// 選項 B
+record R2(int x) {
+    { System.out.println(x); }
+}
+// 選項 C
+record R3(int x) {
+    public R3 {
+        if (x < 0) this.x = 0;
+    }
+}
+// 選項 D
+record R4(int x) {
+    private static int count = 0;
+    public R4 {
+        if (x < 0) x = 0;
+    }
+}`,
+        options: [
+          "R1",
+          "R2",
+          "R3",
+          "R4"
+        ],
+        answer: 3,
+        explanation: "R1 失敗：record 不能宣告額外的實例欄位；R2 失敗：不能有實例初始化區塊；R3 失敗：精簡建構子（compact constructor）不可直接指派 this.x = ...（由編譯器在最後自動指派）；R4 可宣告 static 欄位且直接修改參數 x，完全合法。"
+      },
+      {
+        id: 12,
+        unit: "第 3 單元：介面、Record 與 Enum",
+        tags: ["A-6"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `record Point(int x, int y) {
+    @Override
+    public int x() {
+        return x * 10;
+    }
+}
+
+public class Q12 {
+    public static void main(String[] args) {
+        Point p = new Point(2, 3);
+        System.out.println(p.x() + " " + p);
+    }
+}`,
+        options: [
+          "20 Point[x=2, y=3]",
+          "20 Point[x=20, y=3]",
+          "2 Point[x=2, y=3]",
+          "編譯失敗"
+        ],
+        answer: 0,
+        explanation: "record 允許覆寫 accessor 方法（x()），呼叫 p.x() 時回傳 20；但預設生成的 toString() 直接讀取底層 private final 欄位值（x=2, y=3），因此輸出 \"20 Point[x=2, y=3]\"。"
+      },
+      {
+        id: 13,
+        unit: "第 3 單元：介面、Record 與 Enum",
+        tags: ["A-7", "Trap 16"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `enum Status {
+    OK(200), ERROR(500);
+    private int code;
+    Status(int code) {
+        this.code = code;
+    }
+    public void setCode(int code) { this.code = code; }
+    public int getCode() { return code; }
+}
+
+public class Q13 {
+    public static void main(String[] args) {
+        Status s1 = Status.OK;
+        Status s2 = Status.OK;
+        s1.setCode(201);
+        System.out.println(s2.getCode());
+    }
+}`,
+        options: [
+          "200",
+          "201",
+          "編譯失敗：Enum 建構子必須明確加上 private",
+          "執行時期拋出例外"
+        ],
+        answer: 1,
+        explanation: "Enum 建構子未寫修飾子時預設為 private（合法，但不可寫 public）；每個 Enum 常數在 JVM 中都是單例（Singleton），s1 與 s2 指向同一個 Status.OK 物件，因此修改 s1 的狀態會反映在 s2 上。"
+      },
+      {
+        id: 14,
+        unit: "第 3 單元：介面、Record 與 Enum",
+        tags: ["A-7", "Trap 17"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `enum Role {
+    ADMIN("Administrator"), USER("Standard User");
+    private final String label;
+    Role(String label) { this.label = label; }
+    @Override
+    public String toString() { return label; }
+}
+
+public class Q14 {
+    public static void main(String[] args) {
+        Role r = Role.valueOf("Administrator");
+        System.out.println(r.name());
+    }
+}`,
+        options: [
+          "ADMIN",
+          "Administrator",
+          "編譯失敗",
+          "執行時期拋出 IllegalArgumentException"
+        ],
+        answer: 3,
+        explanation: "Enum.valueOf(String) 只認宣告時的原始常數名稱（name()，即 \"ADMIN\" 或 \"USER\"），與覆寫後的 toString() 無關，傳入 \"Administrator\" 會在執行時期拋出 IllegalArgumentException。"
+      },
+      {
+        id: 15,
+        unit: "第 4 單元：String 與文字區塊",
+        tags: ["A-5", "Trap 8"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q15 {
+    public static void main(String[] args) {
+        String s = "  Java 21  ";
+        s.trim();
+        s.replace("21", "17");
+        System.out.println("[" + s.substring(2, 6) + "]");
+    }
+}`,
+        options: [
+          "[Java]",
+          "[va 2]",
+          "[va 1]",
+          "[  Ja]"
+        ],
+        answer: 0,
+        explanation: "String 是不可變（immutable）物件，呼叫 s.trim() 與 s.replace() 都回傳新物件而未指派回 s，因此 s 仍為 \"  Java 21  \"（索引 0, 1 為空白，索引 2~5 為 \"Java\"）。"
+      },
+      {
+        id: 16,
+        unit: "第 4 單元：String 與文字區塊",
+        tags: ["A-5", "Trap 9"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q16 {
+    public static void main(String[] args) {
+        String b1 = """
+                Hello""";
+        String b2 = """
+                Hello
+                """;
+        System.out.println(b1.length() + " " + b2.length());
+    }
+}`,
+        options: [
+          "5 5",
+          "5 6",
+          "6 6",
+          "21 22"
+        ],
+        answer: 1,
+        explanation: "共同縮排（incidental whitespace）會被自動移除。b1 的結尾 \"\"\" 與內容同行，不含最後換行字元（長度 5）；b2 的結尾 \"\"\" 獨立一行，包含最後一個 \\n 換行字元（長度 6）。"
+      },
+      {
+        id: 17,
+        unit: "第 4 單元：String 與文字區塊",
+        tags: ["A-5"],
+        outcomeType: "COMPILE_ERROR",
+        prompt: "請問下列哪一段文字區塊宣告會導致編譯失敗？",
+        code: `public class Q17 {
+    public static void main(String[] args) {
+        String s1 = """
+            Line 1
+            """;
+        String s2 = """Line 1""";
+        String s3 = """
+            Line 1""";
+        System.out.println(s1 + s2 + s3);
+    }
+}`,
+        options: [
+          "s1 編譯失敗",
+          "s2 編譯失敗",
+          "s3 編譯失敗",
+          "全部皆可正常編譯"
+        ],
+        answer: 1,
+        explanation: "文字區塊（Text Block）的開頭 \"\"\" 後方必須緊接換行（只允許空白字元），不可在同一行直接寫內容，因此 s2 編譯失敗。"
+      },
+      {
+        id: 18,
+        unit: "第 5 單元：Pattern Matching 與 switch",
+        tags: ["A-8"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的編譯與執行結果為何？",
+        code: `public class Q18 {
+    public static void main(String[] args) {
+        Object obj = "OCP";
+        if (!(obj instanceof String s)) {
+            return;
+        }
+        System.out.println(s.toLowerCase());
+    }
+}`,
+        options: [
+          "ocp",
+          "編譯失敗：變數 s 超出作用域（out of scope）",
+          "編譯失敗：!(obj instanceof String s) 語法不合法",
+          "執行時期拋出例外"
+        ],
+        answer: 0,
+        explanation: "根據 Flow Scoping 規則，由於 if 條件不成立時（即 obj 是 String）才會執行到 if 之後的程式碼，編譯器能確定 s 必定已被賦值且在作用域內，因此正常輸出 \"ocp\"。"
+      },
+      {
+        id: 19,
+        unit: "第 5 單元：Pattern Matching 與 switch",
+        tags: ["A-8", "Trap 18"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q19 {
+    static String check(Object obj) {
+        return switch (obj) {
+            case String s -> "String: " + s;
+            case Integer i -> "Int: " + i;
+            default -> "Other";
+        };
+    }
+    public static void main(String[] args) {
+        System.out.println(check(null));
+    }
+}`,
+        options: [
+          "Other",
+          "String: null",
+          "編譯失敗：必須處理 case null",
+          "執行時期拋出 NullPointerException"
+        ],
+        answer: 3,
+        explanation: "在 Pattern Matching switch 中，除非明確撰寫 case null（或 case null, default），否則當 selector 為 null 時一律會在執行時期直接拋出 NullPointerException，不會進入 default。"
+      },
+      {
+        id: 20,
+        unit: "第 5 單元：Pattern Matching 與 switch",
+        tags: ["A-8", "Trap 19"],
+        outcomeType: "COMPILE_ERROR",
+        prompt: "請問下列程式哪一行會發生編譯錯誤？",
+        code: `public class Q20 {
+    static void test(Object obj) {
+        switch (obj) {
+            case Object o -> System.out.println("Object"); // Line 4
+            case String s when s.length() > 3 -> System.out.println("Long String"); // Line 5
+        }
+    }
+    public static void main(String[] args) {
+        test("Hello");
+    }
+}`,
+        options: [
+          "Line 4",
+          "Line 5",
+          "Line 4 與 Line 5 皆正確，輸出 Long String",
+          "Line 4 與 Line 5 皆正確，輸出 Object"
+        ],
+        answer: 1,
+        explanation: "case Object o 為無條件匹配所有物件的通用型別模式，會支配（dominate）後面所有的子型別分支（如 case String s），使 Line 5 成為無法到達的分支而編譯失敗。"
+      },
+      {
+        id: 21,
+        unit: "第 5 單元：Pattern Matching 與 switch",
+        tags: ["A-8"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的編譯與執行結果為何？",
+        code: `sealed interface Shape permits Circle, Square {}
+final class Circle implements Shape {}
+final class Square implements Shape {}
+
+public class Q21 {
+    static int area(Shape s) {
+        return switch (s) {
+            case Circle c -> 10;
+            case Square sq -> 20;
+        };
+    }
+    public static void main(String[] args) {
+        System.out.println(area(new Circle()));
+    }
+}`,
+        options: [
+          "10",
+          "編譯失敗：switch 表達式缺少 default 分支",
+          "編譯失敗：sealed 介面不能用於 switch",
+          "執行時期拋出 MatchException"
+        ],
+        answer: 0,
+        explanation: "Shape 為 sealed 介面，且 switch 表達式已經完整涵蓋 permits 列表中的所有子型別（Circle 與 Square），編譯器判定已達窮盡性（exhaustiveness），不需要 default 分支。"
+      },
+      {
+        id: 22,
+        unit: "第 6 單元：例外處理與 Try-With-Resources",
+        tags: ["A-9"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `class Resource implements AutoCloseable {
+    public void close() throws Exception {
+        throw new Exception("Close Error");
+    }
+}
+
+public class Q22 {
+    public static void main(String[] args) {
+        try (Resource r = new Resource()) {
+            throw new Exception("Try Error");
+        } catch (Exception e) {
+            System.out.println(e.getMessage() + " | " + e.getSuppressed().length);
+        }
+    }
+}`,
+        options: [
+          "Try Error | 1",
+          "Close Error | 1",
+          "Try Error | 0",
+          "編譯失敗"
+        ],
+        answer: 0,
+        explanation: "在 try-with-resources 中，若 try 區塊與自動呼叫的 close() 同時拋出例外，try 區塊拋出的例外（\"Try Error\"）為主例外，close() 拋出的例外則會被附加為 suppressed exception（長度為 1）。"
+      },
+      {
+        id: 23,
+        unit: "第 6 單元：例外處理與 Try-With-Resources",
+        tags: ["A-9"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `public class Q23 {
+    static int run() {
+        try {
+            throw new RuntimeException();
+        } catch (RuntimeException e) {
+            System.out.print("C ");
+            return 1;
+        } finally {
+            System.out.print("F ");
+            return 2;
+        }
+    }
+    public static void main(String[] args) {
+        System.out.println(run());
+    }
+}`,
+        options: [
+          "C 1",
+          "C F 1",
+          "C F 2",
+          "編譯失敗：finally 區塊不可包含 return"
+        ],
+        answer: 2,
+        explanation: "即使 catch 區塊中有 return，finally 區塊仍必定會執行；且若 finally 區塊中也有 return，則會覆蓋掉 catch 區塊原本準備回傳的值，最終輸出 \"C F 2\"。"
+      },
+      {
+        id: 24,
+        unit: "第 6 單元：例外處理與 Try-With-Resources",
+        tags: ["A-9", "Trap 13"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列哪一個子類別覆寫可以通過編譯？",
+        code: `import java.io.*;
+
+class Base {
+    void process() throws IOException {}
+}
+// 選項 A
+class SubA extends Base {
+    void process() throws Exception {}
+}
+// 選項 B
+class SubB extends Base {
+    void process() throws FileNotFoundException, ArithmeticException {}
+}
+// 選項 C
+class SubC extends Base {
+    void process() throws ClassNotFoundException {}
+}`,
+        options: [
+          "僅 SubA",
+          "僅 SubB",
+          "僅 SubC",
+          "SubB 與 SubC"
+        ],
+        answer: 1,
+        explanation: "覆寫方法不可拋出比父類別更寬或無關的受檢例外（checked exception）。SubA 的 Exception 較寬、SubC 的 ClassNotFoundException 無關，皆失敗；SubB 中 FileNotFoundException 是 IOException 的子類別，ArithmeticException 為非受檢例外，故合法。"
+      },
+      {
+        id: 25,
+        unit: "第 7 單元：集合框架 Collections",
+        tags: ["A-10"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.*;
+
+public class Q25 {
+    public static void main(String[] args) {
+        String[] arr = {"A", "B"};
+        List<String> list1 = Arrays.asList(arr);
+        list1.set(0, "X");
+        List<String> list2 = List.of(arr);
+        System.out.print(arr[0] + " ");
+        list2.set(0, "Y");
+    }
+}`,
+        options: [
+          "X  後拋出 UnsupportedOperationException",
+          "A  後拋出 UnsupportedOperationException",
+          "X  後正常結束",
+          "編譯失敗"
+        ],
+        answer: 0,
+        explanation: "Arrays.asList(arr) 回傳底層陣列的固定長度視圖（view），呼叫 set(0, \"X\") 會同步修改 arr[0] 為 \"X\"；而 List.of(...) 建立的是完全不可變集合（immutable），任何修改（包含 set）都會拋出 UnsupportedOperationException。"
+      },
+      {
+        id: 26,
+        unit: "第 7 單元：集合框架 Collections",
+        tags: ["A-10"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.*;
+
+public class Q26 {
+    public static void main(String[] args) {
+        var source = new ArrayList<String>();
+        source.add("One");
+        List<String> view = Collections.unmodifiableList(source);
+        source.add("Two");
+        System.out.println(view.size());
+    }
+}`,
+        options: [
+          "1",
+          "2",
+          "執行時期拋出 ConcurrentModificationException",
+          "執行時期拋出 UnsupportedOperationException"
+        ],
+        answer: 1,
+        explanation: "Collections.unmodifiableList(source) 回傳的是唯讀視圖（unmodifiable view）而非獨立拷貝。雖然不能透過 view 修改內容，但直接修改原始集合 source 的變更會即時反映在 view 上，因此 size 為 2。"
+      },
+      {
+        id: 27,
+        unit: "第 7 單元：集合框架 Collections",
+        tags: ["A-10"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.*;
+
+public class Q27 {
+    public static void main(String[] args) {
+        LinkedHashSet<String> set = new LinkedHashSet<>();
+        set.add("A");
+        set.add("B");
+        set.add("C");
+        set.addFirst("B");
+        System.out.println(set);
+    }
+}`,
+        options: [
+          "[B, A, C]",
+          "[A, B, C]",
+          "[B, A, B, C]",
+          "編譯失敗：LinkedHashSet 沒有 addFirst 方法"
+        ],
+        answer: 0,
+        explanation: "Java 21 的 SequencedSet 介面為 LinkedHashSet 提供了 addFirst(E) 方法；若加入的元素已存在於集合中，addFirst 會將該元素移動到最前端，因此順序變為 [B, A, C]。"
+      },
+      {
+        id: 28,
+        unit: "第 7 單元：集合框架 Collections",
+        tags: ["A-10"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.*;
+
+public class Q28 {
+    public static void main(String[] args) {
+        Deque<Integer> dq = new ArrayDeque<>();
+        dq.offerFirst(1);
+        dq.offerLast(2);
+        dq.offerFirst(3);
+        System.out.print(dq.peekLast() + " ");
+        for (int n : dq) {
+            System.out.print(n);
+        }
+    }
+}`,
+        options: [
+          "2 312",
+          "3 213",
+          "2 123",
+          "1 312"
+        ],
+        answer: 0,
+        explanation: "offerFirst(1) -> [1]；offerLast(2) -> [1, 2]；offerFirst(3) -> [3, 1, 2]。peekLast() 查看尾端元素為 2，而 Deque 的增強型 for 迴圈迭代順序是由 front 到 back，依序印出 312。"
+      },
+      {
+        id: 29,
+        unit: "第 7 單元：集合框架 Collections",
+        tags: ["A-10"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的執行結果為何？",
+        code: `import java.util.*;
+
+public class Q29 {
+    public static void main(String[] args) {
+        NavigableSet<String> tree = new TreeSet<>(Set.of("B", "A", "C"));
+        tree.addFirst("Z");
+        System.out.println(tree);
+    }
+}`,
+        options: [
+          "[Z, A, B, C]",
+          "[A, B, C, Z]",
+          "編譯失敗",
+          "執行時期拋出 UnsupportedOperationException"
+        ],
+        answer: 3,
+        explanation: "雖然 NavigableSet 繼承自 SequencedSet 而擁有 addFirst 方法簽章，但 TreeSet 是依據自然排序或 Comparator 決定元素位置，不支援指定插入位置的 addFirst / addLast，呼叫時會拋出 UnsupportedOperationException。"
+      },
+      {
+        id: 30,
+        unit: "第 8 單元：Stream API",
+        tags: ["A-11"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.List;
+import java.util.stream.Stream;
+
+public class Q30 {
+    public static void main(String[] args) {
+        List<List<String>> data = List.of(List.of("A", "B"), List.of("C"));
+        long count = data.stream()
+                .flatMap(List::stream)
+                .count();
+        System.out.println(count);
+    }
+}`,
+        options: [
+          "2",
+          "3",
+          "編譯失敗",
+          "執行時期拋出例外"
+        ],
+        answer: 1,
+        explanation: "flatMap(List::stream) 會將原本每個子串流 Stream<String> 攤平成單一的 Stream<String>，包含 \"A\", \"B\", \"C\" 共 3 個元素。"
+      },
+      {
+        id: 31,
+        unit: "第 8 單元：Stream API",
+        tags: ["A-11"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的執行結果為何？",
+        code: `import java.util.stream.Stream;
+
+public class Q31 {
+    public static void main(String[] args) {
+        Stream.iterate(1, n -> n + 1)
+              .sorted()
+              .limit(3)
+              .forEach(System.out::print);
+    }
+}`,
+        options: [
+          "123",
+          "無窮迴圈 / 程式永遠無法結束（最終可能 OutOfMemoryError）",
+          "編譯失敗",
+          "執行時期拋出 IllegalStateException"
+        ],
+        answer: 1,
+        explanation: "sorted() 是有狀態（stateful）的中繼操作，必須先讀取完整個串流的所有元素才能進行排序。在無限串流 Stream.iterate 上先呼叫 sorted() 再呼叫 limit(3)，會導致程式永遠卡在排序收集階段而無法結束。"
+      },
+      {
+        id: 32,
+        unit: "第 8 單元：Stream API",
+        tags: ["A-11"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.List;
+
+public class Q32 {
+    public static void main(String[] args) {
+        List<Integer> nums = List.of(2, 4, 5, 6, 8);
+        nums.stream()
+            .dropWhile(n -> n % 2 == 0)
+            .takeWhile(n -> n < 7)
+            .forEach(System.out::print);
+    }
+}`,
+        options: [
+          "5",
+          "56",
+          "568",
+          "無任何輸出"
+        ],
+        answer: 1,
+        explanation: "dropWhile 只丟棄符合條件的前綴（2, 4），遇到第一個不符條件的 5 即停止丟棄，留下 [5, 6, 8]；接著 takeWhile 取小於 7 的前綴（5, 6），遇到 8 即停止，故輸出 \"56\"。"
+      },
+      {
+        id: 33,
+        unit: "第 8 單元：Stream API",
+        tags: ["A-11"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.List;
+
+public class Q33 {
+    public static void main(String[] args) {
+        int res = List.of(1, 2, 3).parallelStream()
+                .reduce(10, Integer::sum, Integer::sum);
+        System.out.println(res);
+    }
+}`,
+        options: [
+          "16",
+          "36",
+          "6",
+          "結果每次執行皆不固定"
+        ],
+        answer: 1,
+        explanation: "在並行串流（parallelStream）使用三參數 reduce(identity, accumulator, combiner) 時，identity（10）必須是運算的單位元素（如加法應為 0），因為它會被套用到每一個分割區：每個元素分別與 10 相加得 (10+1) + (10+2) + (10+3) = 36。"
+      },
+      {
+        id: 34,
+        unit: "第 8 單元：Stream API",
+        tags: ["A-11"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式中的 map 變數為何種型別？",
+        code: `import java.util.*;
+import java.util.stream.*;
+
+public class Q34 {
+    public static void main(String[] args) {
+        var map = Stream.of("apple", "ant", "bat")
+                .collect(Collectors.groupingBy(
+                        s -> s.charAt(0),
+                        Collectors.counting()
+                ));
+        System.out.println(map.get('a').getClass().getSimpleName());
+    }
+}`,
+        options: [
+          "Integer",
+          "Long",
+          "BigInteger",
+          "編譯失敗"
+        ],
+        answer: 1,
+        explanation: "Collectors.counting() 的回傳型別為 Long，因此 groupingBy(..., counting()) 產生的 Map 型別為 Map<Character, Long>，輸出 \"Long\"。"
+      },
+      {
+        id: 35,
+        unit: "第 9 單元：執行緒與並行處理",
+        tags: ["A-12"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.concurrent.locks.*;
+
+public class Q35 {
+    public static void main(String[] args) {
+        Lock lock = new ReentrantLock();
+        lock.lock();
+        if (lock.tryLock()) {
+            try {
+                System.out.println("Acquired");
+            } finally {
+                lock.unlock();
+            }
+        } else {
+            System.out.println("Failed");
+        }
+        lock.unlock();
+    }
+}`,
+        options: [
+          "Acquired",
+          "Failed",
+          "程式死結（Deadlock）",
+          "執行時期拋出 IllegalMonitorStateException"
+        ],
+        answer: 0,
+        explanation: "ReentrantLock 是可重入鎖（reentrant），同一條執行緒在已經持有鎖的情況下再次呼叫 tryLock() 會成功取得鎖（hold count 增加為 2）並回傳 true，因此輸出 \"Acquired\"。"
+      },
+      {
+        id: 36,
+        unit: "第 9 單元：執行緒與並行處理",
+        tags: ["A-12"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的執行結果為何？",
+        code: `import java.util.concurrent.locks.*;
+
+public class Q36 {
+    public static void main(String[] args) {
+        ReadWriteLock rw = new ReentrantReadWriteLock();
+        rw.readLock().lock();
+        System.out.print("Read ");
+        rw.writeLock().lock();
+        System.out.print("Write ");
+        rw.writeLock().unlock();
+        rw.readLock().unlock();
+    }
+}`,
+        options: [
+          "Read Write ",
+          "程式永久阻塞（Deadlock）",
+          "執行時期拋出 IllegalMonitorStateException",
+          "編譯失敗"
+        ],
+        answer: 1,
+        explanation: "ReentrantReadWriteLock 不允許鎖升級（lock upgrading）：在尚未釋放讀鎖（readLock）之前直接請求寫鎖（writeLock），寫鎖會永遠等待讀鎖釋放，造成執行緒自我死結（Deadlock）。"
+      },
+      {
+        id: 37,
+        unit: "第 9 單元：執行緒與並行處理",
+        tags: ["A-12"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列關於 Java 21 虛擬執行緒的程式輸出為何？",
+        code: `public class Q37 {
+    public static void main(String[] args) throws InterruptedException {
+        Thread vt = Thread.ofVirtual().unstarted(() -> {});
+        vt.setDaemon(false);
+        vt.setPriority(Thread.MAX_PRIORITY);
+        System.out.println(vt.isDaemon() + " " + vt.getPriority());
+    }
+}`,
+        options: [
+          "false 10",
+          "true 5",
+          "true 10",
+          "執行時期拋出 IllegalArgumentException"
+        ],
+        answer: 3,
+        explanation: "在 Java 21 規範中，虛擬執行緒（Virtual Thread）永遠是 daemon 執行緒，若呼叫 vt.setDaemon(false) 會直接拋出 IllegalArgumentException（註：setDaemon(true) 則允許，setPriority 則會被忽略且優先權固定為 5）。"
+      },
+      {
+        id: 38,
+        unit: "第 9 單元：執行緒與並行處理",
+        tags: ["A-12"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "下列關於執行緒中斷與 volatile 的敘述，搭配以下程式碼，何者正確？",
+        code: `public class Q38 {
+    private static volatile int count = 0;
+    public static void main(String[] args) {
+        Thread t = new Thread(() -> {
+            for (int i = 0; i < 1000; i++) count++;
+        });
+        t.start();
+        t.interrupt();
+        System.out.println(t.isInterrupted());
+    }
+}`,
+        options: [
+          "t.interrupt() 會立即終止執行緒 t 並拋出 InterruptedException",
+          "volatile 可保證多執行緒對 count++ 的操作具備原子性",
+          "t.interrupt() 僅設定中斷旗標，不會讓正在執行迴圈的 t 拋出例外",
+          "t.isInterrupted() 呼叫後會自動清除中斷旗標"
+        ],
+        answer: 2,
+        explanation: "interrupt() 僅將執行緒的中斷狀態旗標設為 true，不會強制終止執行緒或讓非阻塞狀態的程式拋出例外；t.isInterrupted() 僅查詢旗標而不清除（Thread.interrupted() 才會清除）；volatile 只保證可見性，不保證複合操作 count++ 的原子性。"
+      },
+      {
+        id: 39,
+        unit: "第 10 單元：I/O 與序列化",
+        tags: ["A-13"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.io.*;
+
+public class Q39 {
+    public static void main(String[] args) throws IOException {
+        char[] buf = new char[5];
+        try (Reader r = new StringReader("ABC");
+             StringWriter w = new StringWriter()) {
+            int len = r.read(buf);
+            w.write(buf);
+            System.out.println(len + ":" + w.toString().length());
+        }
+    }
+}`,
+        options: [
+          "3:3",
+          "3:5",
+          "5:5",
+          "執行時期拋出例外"
+        ],
+        answer: 1,
+        explanation: "r.read(buf) 實際讀取了 3 個字元（\"ABC\"）並回傳 3；但隨後呼叫單參數的 w.write(buf) 會將長度為 5 的整個 char 陣列（包含後方 2 個預設值 \\u0000）全數寫入，故長度為 5，輸出 \"3:5\"。"
+      },
+      {
+        id: 40,
+        unit: "第 10 單元：I/O 與序列化",
+        tags: ["A-13"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式反序列化後的輸出結果為何？",
+        code: `import java.io.*;
+
+class User implements Serializable {
+    String name = "Default";
+    transient int age = 20;
+    public User() {
+        this.name = "Constructed";
+        this.age = 30;
+    }
+    private void readObject(ObjectInputStream in) throws Exception {
+        in.defaultReadObject();
+        this.age = 99;
+    }
+}
+
+public class Q40 {
+    public static void main(String[] args) throws Exception {
+        User u = new User();
+        u.name = "Alice";
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ObjectOutputStream out = new ObjectOutputStream(baos)) {
+            out.writeObject(u);
+        }
+        try (ObjectInputStream in = new ObjectInputStream(new ByteArrayInputStream(baos.toByteArray()))) {
+            User restored = (User) in.readObject();
+            System.out.println(restored.name + " " + restored.age);
+        }
+    }
+}`,
+        options: [
+          "Constructed 30",
+          "Alice 0",
+          "Alice 99",
+          "Default 20"
+        ],
+        answer: 2,
+        explanation: "反序列化不會呼叫可序列化類別（User）的建構子與欄位初始化器；in.defaultReadObject() 還原 name 為 \"Alice\"，transient 欄位 age 預設為 0，接著自訂的 private readObject 方法將 age 設為 99。"
+      },
+      {
+        id: 41,
+        unit: "第 10 單元：I/O 與序列化",
+        tags: ["A-13"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "下列關於 System.out（PrintStream）與 PrintWriter 的敘述，何者正確？",
+        code: `import java.io.*;
+
+public class Q41 {
+    public static void main(String[] args) {
+        PrintStream ps = System.out;
+        PrintWriter pw = new PrintWriter(ps, true);
+        pw.println("Hello");
+    }
+}`,
+        options: [
+          "PrintStream 是字元串流，PrintWriter 是位元組串流",
+          "PrintStream 是位元組串流，內部會進行字元到位元組的編碼",
+          "PrintWriter 寫入資料時會拋出受檢例外 IOException",
+          "PrintStream 無法包裝 OutputStream"
+        ],
+        answer: 1,
+        explanation: "PrintStream 繼承自 FilterOutputStream，屬於位元組串流（Byte Stream），內部會使用預設字元集將字元編碼為位元組；PrintWriter 才是字元串流（Writer），且兩者的方法皆不會拋出 IOException。"
+      },
+      {
+        id: 42,
+        unit: "第 11 單元：日期與時間 API",
+        tags: ["A-14", "Trap 20"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的執行結果為何？",
+        code: `import java.time.*;
+import java.time.format.*;
+
+public class Q42 {
+    public static void main(String[] args) {
+        LocalDateTime dt = LocalDateTime.of(2026, 5, 10, 14, 30);
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-mm-dd HH:MM");
+        System.out.println(dt.format(fmt));
+    }
+}`,
+        options: [
+          "2026-05-10 14:30",
+          "2026-30-10 14:05",
+          "執行時期拋出 DateTimeException",
+          "編譯失敗"
+        ],
+        answer: 1,
+        explanation: "DateTimeFormatter 的模式字母區分大小寫：大寫 MM 代表月份（05），小寫 mm 代表分鐘（30），因此格式化結果為 \"2026-30-10 14:05\"。"
+      },
+      {
+        id: 43,
+        unit: "第 11 單元：日期與時間 API",
+        tags: ["A-14"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的執行結果為何？",
+        code: `import java.time.*;
+
+public class Q43 {
+    public static void main(String[] args) {
+        LocalDate date = LocalDate.of(2026, 1, 1);
+        date.plusDays(10);
+        Period p = Period.ofDays(5);
+        Duration d = Duration.ofHours(24);
+        System.out.println(date.plus(p));
+        System.out.println(date.plus(d));
+    }
+}`,
+        options: [
+          "印出 2026-01-06 後拋出 UnsupportedTemporalTypeException",
+          "印出 2026-01-16 與 2026-01-17",
+          "印出 2026-01-06 與 2026-01-07",
+          "編譯失敗：LocalDate.plus 不接受 Duration"
+        ],
+        answer: 0,
+        explanation: "LocalDate 為不可變物件，date.plusDays(10) 的回傳值未儲存故 date 仍為 2026-01-01；加上 Period（5 天）印出 2026-01-06；但 LocalDate 不支援時間單位（秒/奈秒），加上 Duration 會在執行時期拋出 UnsupportedTemporalTypeException。"
+      },
+      {
+        id: 44,
+        unit: "第 11 單元：日期與時間 API",
+        tags: ["A-14"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "美國紐約時區（America/New_York）在 2026 年 11 月 1 日凌晨 02:00 結束夏令時間（時鐘撥回 1 小時至 01:00）。請問下列程式的輸出結果為何？",
+        code: `import java.time.*;
+
+public class Q44 {
+    public static void main(String[] args) {
+        ZonedDateTime zdt = ZonedDateTime.of(
+                LocalDateTime.of(2026, 11, 1, 1, 30),
+                ZoneId.of("America/New_York")
+        );
+        ZonedDateTime later = zdt.plusHours(1);
+        System.out.println(later.toLocalTime());
+    }
+}`,
+        options: [
+          "02:30",
+          "01:30",
+          "00:30",
+          "03:30"
+        ],
+        answer: 1,
+        explanation: "ZonedDateTime.plusHours(1) 執行的是絕對時間（Instant）加 1 小時。11 月 1 日 01:30 EDT 經過 1 小時後，時鐘在 02:00 撥回 01:00 EST，因此本地時間依然是 01:30（僅時區偏移由 -04:00 變為 -05:00）。"
+      },
+      {
+        id: 45,
+        unit: "第 12 單元：Java 模組系統 JPMS",
+        tags: ["A-15"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "假設模組 com.app 需要使用模組 com.service 中的介面 com.service.api.Payment（位於套件 com.service.api），且需要允許框架透過反射存取 com.app.model 套件。下列哪份 module-info.java 寫法完全正確？",
+        code: `// 選項 A
+module com.app {
+    requires com.service.api;
+    opens com.app.model;
+    uses com.service.api.Payment;
+}
+// 選項 B
+module com.app {
+    requires com.service;
+    opens com.app.model;
+    uses com.service.api.Payment;
+}
+// 選項 C
+module com.app {
+    requires com.service;
+    exports com.app.model;
+    provides com.service.api.Payment;
+}`,
+        options: [
+          "選項 A",
+          "選項 B",
+          "選項 C",
+          "以上皆非"
+        ],
+        answer: 1,
+        explanation: "requires 後方必須接「模組名稱」（com.service），而非套件名稱；opens 後方接要開放反射的「套件名稱」（com.app.model）；uses 後方接「服務介面全名」（com.service.api.Payment）。"
+      },
+      {
+        id: 46,
+        unit: "第 12 單元：Java 模組系統 JPMS",
+        tags: ["A-15"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "在服務提供者模組 com.provider 中，實作類別 com.provider.impl.CreditCard 實作了 com.service.api.Payment 介面。下列哪一行指令能正確註冊此服務？",
+        code: `module com.provider {
+    requires com.service;
+    // 請選擇填入此處的指令
+}`,
+        options: [
+          "exports com.service.api.Payment with com.provider.impl.CreditCard;",
+          "provides com.service.api.Payment with com.provider.impl.CreditCard;",
+          "uses com.provider.impl.CreditCard with com.service.api.Payment;",
+          "provides com.provider.impl.CreditCard with com.service.api.Payment;"
+        ],
+        answer: 1,
+        explanation: "服務提供者模組必須使用 provides <服務介面> with <實作類別>; 的語法向 ServiceLoader 註冊實作。"
+      },
+      {
+        id: 47,
+        unit: "第 13 單元：綜合高難度混合題",
+        tags: ["A-1", "A-11"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `import java.util.*;
+import java.util.stream.*;
+
+public class Q47 {
+    public static void main(String[] args) {
+        var list = List.of("a", "bb", "ccc", "dd");
+        var res = list.stream()
+                .collect(Collectors.groupingBy(String::length));
+        System.out.println(res.get(2).getClass().getSimpleName());
+    }
+}`,
+        options: [
+          "ArrayList",
+          "ListN（不可變 List）",
+          "HashSet",
+          "編譯失敗"
+        ],
+        answer: 0,
+        explanation: "單參數的 Collectors.groupingBy(classifier) 預設使用 Collectors.toList() 作為下游收集器，其內部實作回傳的是一般可變的 ArrayList。"
+      },
+      {
+        id: 48,
+        unit: "第 13 單元：綜合高難度混合題",
+        tags: ["A-6", "A-8"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `sealed interface Node permits Leaf, Branch {}
+record Leaf(int val) implements Node {}
+record Branch(Node left, Node right) implements Node {}
+
+public class Q48 {
+    static int eval(Node n) {
+        return switch (n) {
+            case Leaf(int v) when v > 0 -> v;
+            case Leaf(int v) -> 0;
+            case Branch(var l, var r) -> eval(l) + eval(r);
+        };
+    }
+    public static void main(String[] args) {
+        Node tree = new Branch(new Leaf(5), new Leaf(-3));
+        System.out.println(eval(tree));
+    }
+}`,
+        options: [
+          "2",
+          "5",
+          "編譯失敗：switch 缺少 default 分支",
+          "編譯失敗：不支援解構巢狀 Record Pattern"
+        ],
+        answer: 1,
+        explanation: "Java 21 支援 Record Patterns 解構與 when guard。sealed 介面 Node 只有 Leaf 與 Branch，且包含無條件的 case Leaf(int v) 與 case Branch(...) 已達窮盡性。Leaf(5) 匹配第一分支得 5，Leaf(-3) 匹配第二分支得 0，總和為 5。"
+      },
+      {
+        id: 49,
+        unit: "第 13 單元：綜合高難度混合題",
+        tags: ["A-3", "A-4"],
+        outcomeType: "NORMAL_OUTPUT",
+        prompt: "請問下列程式的輸出結果為何？",
+        code: `interface Greeter {
+    default void greet() { System.out.print("Hi "); }
+}
+
+class BaseGreeter implements Greeter {
+    static { System.out.print("S1 "); }
+    BaseGreeter() {
+        greet();
+    }
+}
+
+public class Q49 extends BaseGreeter {
+    private String name = "Java";
+    @Override
+    public void greet() {
+        System.out.print(name + " ");
+    }
+    public static void main(String[] args) {
+        new Q49();
+    }
+}`,
+        options: [
+          "S1 Java ",
+          "S1 Hi ",
+          "S1 null ",
+          "編譯失敗"
+        ],
+        answer: 2,
+        explanation: "類別載入先印出 \"S1 \"；建立 Q49 時先執行父類別建構子 BaseGreeter()，建構子內呼叫被子類別覆寫的 greet()，但此時子類別 Q49 的實例欄位 name = \"Java\" 尚未初始化，因此印出預設值 \"null \"。"
+      },
+      {
+        id: 50,
+        unit: "第 13 單元：綜合高難度混合題",
+        tags: ["A-2", "A-5", "A-10"],
+        outcomeType: "RUNTIME_EXCEPTION",
+        prompt: "請問下列程式的執行結果為何？",
+        code: `import java.util.*;
+
+public class Q50 {
+    static void handle(CharSequence cs) { System.out.print("CS "); }
+    static void handle(String s) { System.out.print("STR "); }
+
+    public static void main(String[] args) {
+        var text = """
+                A
+                B""";
+        handle(text);
+        var lines = text.lines().toList();
+        lines.add("C");
+    }
+}`,
+        options: [
+          "STR  後拋出 UnsupportedOperationException",
+          "CS  後拋出 UnsupportedOperationException",
+          "STR  後正常結束",
+          "編譯失敗"
+        ],
+        answer: 0,
+        explanation: "文字區塊的編譯期型別為 String，多載解析精確匹配 handle(String)（印出 \"STR \"）；Stream.toList()（Java 16+）回傳不可變的 List，呼叫 lines.add(\"C\") 會在執行時期拋出 UnsupportedOperationException。"
+      }
+    ];
+
+    // 高頻考點與易錯陷阱知識庫對照表
+    const KNOWLEDGE_ITEMS = [
+      { code: "A-1", type: "OBJ", title: "區域變數型別推斷 (var)", desc: "var 僅限區域變數與 lambda 參數，必須於宣告時初始化且不可為 null；菱形運算子 <> 無目標型別時推斷為 Object。", qIds: [1, 2, 47] },
+      { code: "A-2", type: "OBJ", title: "方法多載解析優先順序", desc: "優先序：1. 精確/基本型別寬廣化 (Widening) → 2. 自動裝箱 (Boxing) → 3. 可變參數 (Varargs)。浮點數面值預設為 double。", qIds: [3, 4, 50] },
+      { code: "A-3", type: "OBJ", title: "類別載入與物件初始化順序", desc: "父 static → 子 static → 父實例區塊/欄位 → 父建構子 → 子實例區塊/欄位 → 子建構子。父建構子呼叫覆寫方法時子欄位尚未初始化。", qIds: [7, 9, 49] },
+      { code: "A-4", type: "OBJ", title: "介面方法修飾子與存取規則", desc: "介面 static 方法不被實作類別繼承，必須透過「介面名稱.方法()」呼叫；private 輔助方法可供 default 方法重用。", qIds: [10, 49] },
+      { code: "A-5", type: "OBJ", title: "String 不可變性與文字區塊 (Text Blocks)", desc: "String 方法皆回傳新實例；Text Block 開頭 \"\"\" 後必須換行，自動移除共同前置空白，結尾 \"\"\" 獨立一行會包含末尾換行符。", qIds: [15, 16, 17, 50] },
+      { code: "A-6", type: "OBJ", title: "Record 不可變資料載體與精簡建構子", desc: "Record 不可宣告額外實例欄位或實例初始化區塊，但可宣告 static 欄位；Compact Constructor 中直接修改參數而非 this.x。", qIds: [11, 12, 48] },
+      { code: "A-7", type: "OBJ", title: "Enum 單例特性與 valueOf 規則", desc: "Enum 建構子預設為 private，常數為 JVM 單例；Enum.valueOf() 嚴格比對宣告時的 name()，不受覆寫 toString() 影響。", qIds: [13, 14] },
+      { code: "A-8", type: "OBJ", title: "Pattern Matching、Flow Scoping 與 Sealed", desc: "Flow Scoping 依據程式可達性決定模式變數作用域；switch 遇 null 預設拋出 NPE；sealed 完整覆蓋 permits 子類即達窮盡性。", qIds: [18, 19, 20, 21, 48] },
+      { code: "A-9", type: "OBJ", title: "例外處理、Suppressed 與方法覆寫限制", desc: "Try-with-resources 中 try 例外為主例外，close() 例外為 suppressed；finally 的 return 會覆蓋 catch；覆寫不可拋出更寬受檢例外。", qIds: [22, 23, 24] },
+      { code: "A-10", type: "OBJ", title: "集合框架視圖、不可變集合與 SequencedSet", desc: "Arrays.asList 為固定長度視圖；List.of 與 Stream.toList 為不可變；TreeSet 不支援 addFirst；LinkedHashSet.addFirst 會將既有元素移至首位。", qIds: [25, 26, 27, 28, 29, 50] },
+      { code: "A-11", type: "OBJ", title: "Stream API 管線操作與並行歸約", desc: "無限串流不可先 sorted()；dropWhile/takeWhile 僅作用於前綴；parallelStream.reduce 的 identity 必須是單位元素；counting() 回傳 Long。", qIds: [30, 31, 32, 33, 34, 47] },
+      { code: "A-12", type: "OBJ", title: "並行鎖機制、中斷與 Java 21 虛擬執行緒", desc: "ReentrantLock 可重入；ReadWriteLock 不支援讀鎖升級寫鎖（會死結）；Virtual Thread 恆為 daemon，呼叫 setDaemon(false) 拋例外。", qIds: [35, 36, 37, 38] },
+      { code: "A-13", type: "OBJ", title: "I/O 串流緩衝寫入與反序列化生命週期", desc: "Writer.write(char[]) 會寫入整個陣列長度；反序列化不呼叫建構子，transient 欄位還原為預設值後執行 private readObject。", qIds: [39, 40, 41] },
+      { code: "A-14", type: "OBJ", title: "日期時間 API、格式化大小寫與夏令時間", desc: "DateTimeFormatter 中 MM 為月、mm 為分；LocalDate 不可加 Duration；ZonedDateTime.plusHours 依絕對時間推進。", qIds: [42, 43, 44] },
+      { code: "A-15", type: "OBJ", title: "Java 模組系統 (JPMS) 宣告語法", desc: "requires 接模組名；opens/exports 接套件名；uses 接服務介面；provides <介面> with <實作類別>。", qIds: [45, 46] },
+      { code: "Trap 1", type: "TRAP", title: "Boolean.valueOf(String) 解析陷阱", desc: "僅有忽略大小寫的 \"true\" 回傳 true，傳入 \"1\" 或 \"yes\" 皆回傳 false。", qIds: [5] },
+      { code: "Trap 2", type: "TRAP", title: "進位制字串轉換 Integer.valueOf(s, radix)", desc: "指定基數 16 時可正確解析 \"a\" 為十進位 10。", qIds: [5] },
+      { code: "Trap 3", type: "TRAP", title: "位元反轉運算子 (~) 計算公式", desc: "二補數反轉公式 ~n = -n - 1，例如 ~10 等於 -11。", qIds: [5] },
+      { code: "Trap 4", type: "TRAP", title: "短路運算子 (||) 與求值順序", desc: "即便右側包含高優先權運算子（如 &），|| 左側為 true 時右側整體短路不執行。", qIds: [6] },
+      { code: "Trap 5", type: "TRAP", title: "Math.round 回傳型別陷阱", desc: "Math.round(float) 回傳 int，Math.round(double) 回傳 long。", qIds: [4] },
+      { code: "Trap 6", type: "TRAP", title: "浮點數預設型別為 double", desc: "小數面值 3.5 為 double，不會自動窄化匹配 float 參數方法。", qIds: [4] },
+      { code: "Trap 7", type: "TRAP", title: "var 三大禁區（欄位、null、重新賦值異型別）", desc: "var 不可作類別欄位、不可賦值 null、且推斷後型別不可變更。", qIds: [2] },
+      { code: "Trap 8", type: "TRAP", title: "String 不可變性導致未指派呼叫無效", desc: "呼叫 s.trim() 或 s.replace() 若未重新指派給變數，原字串完全不變。", qIds: [15] },
+      { code: "Trap 9", type: "TRAP", title: "Text Block 結尾引號位置影響換行符", desc: "結尾 \"\"\" 另起一行會使字串末尾多出一個 \\n 字元（長度 +1）。", qIds: [16] },
+      { code: "Trap 10", type: "TRAP", title: "實例區塊與建構子執行先後", desc: "實例初始化區塊永遠在建構子本體之前執行。", qIds: [9] },
+      { code: "Trap 11", type: "TRAP", title: "空白 final 欄位透過建構子委派初始化", desc: "無參數建構子透過 this(...) 呼叫有初始化 final 欄位的建構子是合法的。", qIds: [8] },
+      { code: "Trap 12", type: "TRAP", title: "介面 static 方法不可透過實作物件呼叫", desc: "介面 static 方法不屬於實作類別的成員，只能用介面名稱呼叫。", qIds: [10] },
+      { code: "Trap 13", type: "TRAP", title: "方法覆寫的例外宣告限制", desc: "子類別覆寫方法只能拋出父類別受檢例外的子類別、不拋出、或拋出任意 RuntimeException。", qIds: [24] },
+      { code: "Trap 14", type: "TRAP", title: "Record 禁止額外實例成員", desc: "Record 不可定義額外實例欄位或實例初始化區塊（僅允許 static）。", qIds: [11] },
+      { code: "Trap 15", type: "TRAP", title: "Compact Constructor 禁止手動指派 this.field", desc: "精簡建構子不可寫 this.x = ...，只能直接修改參數變數 x。", qIds: [11] },
+      { code: "Trap 16", type: "TRAP", title: "Enum 建構子預設權限與可變狀態陷阱", desc: "Enum 建構子預設為 private；常數為全域單例，若欄位非 final 則狀態會被全域共享修改。", qIds: [13] },
+      { code: "Trap 17", type: "TRAP", title: "Enum.valueOf 不認覆寫的 toString()", desc: "valueOf() 僅比對宣告時的識別字名稱，傳入自訂 toString() 字串會拋出 IllegalArgumentException。", qIds: [14] },
+      { code: "Trap 18", type: "TRAP", title: "Pattern Matching Switch 預設不允許 null", desc: "未明確寫出 case null 時，傳入 null 會直接拋出 NullPointerException 而非進入 default。", qIds: [19] },
+      { code: "Trap 19", type: "TRAP", title: "Switch 模式支配性 (Dominance) 編譯錯誤", desc: "寬泛模式（如 case Object o）若置於特定子型別模式之前會導致編譯失敗。", qIds: [20] },
+      { code: "Trap 20", type: "TRAP", title: "DateTimeFormatter 大小寫混淆 (MM vs mm)", desc: "MM 代表月份（Month），mm 代表分鐘（Minute），寫反會導致數值錯置。", qIds: [42] }
+    ];
+
+    // =========================================================================
+    // 應用程式狀態管理 (State Management)
+    // =========================================================================
+    const STORAGE_KEY = "java_ocp_50_spa_progress";
+    let userAnswers = {}; // { questionId: selectedOptionIndex }
+    let filteredQuestions = [...QUESTIONS];
+    let currentQuestionIndex = 0; // Index within filteredQuestions
+    let showMatrixAnswersFlag = true;
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) userAnswers = JSON.parse(saved);
+    } catch (e) {
+      userAnswers = {};
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(userAnswers));
+      } catch (e) {}
+      updateGlobalKPIs();
+    }
+
+    // =========================================================================
+    // 導覽與視圖切換 (Navigation Logic)
+    // =========================================================================
+    function switchTab(tabName) {
+      const views = ["overview", "simulator", "traps", "matrix"];
+      views.forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle("hidden", v !== tabName);
+        const btn = document.getElementById(`tab-${v}`);
+        if (v === tabName) {
+          btn.className = "nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-teal-800 shadow-xs";
+        } else {
+          btn.className = "nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-stone-600 hover:text-stone-900";
+        }
+      });
+
+      if (tabName === "simulator") {
+        renderSimulator();
+      } else if (tabName === "matrix") {
+        renderAnswerMatrix();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function jumpToQuestionById(qId, filterUnit = "ALL", filterTag = "ALL") {
+      document.getElementById("filter-unit").value = filterUnit;
+      document.getElementById("filter-tag").value = filterTag;
+      document.getElementById("filter-status").value = "ALL";
+      document.getElementById("filter-search").value = "";
+      applyFilters(false);
+      const targetIdx = filteredQuestions.findIndex((q) => q.id === qId);
+      currentQuestionIndex = targetIdx >= 0 ? targetIdx : 0;
+      switchTab("simulator");
+    }
+
+    // =========================================================================
+    // 全域統計更新 (Global KPIs)
+    // =========================================================================
+    function updateGlobalKPIs() {
+      const answeredIds = Object.keys(userAnswers).map(Number);
+      const answeredCount = answeredIds.length;
+      let correctCount = 0;
+      answeredIds.forEach((id) => {
+        const q = QUESTIONS.find((item) => item.id === id);
+        if (q && userAnswers[id] === q.answer) correctCount++;
+      });
+      const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
+
+      document.getElementById("kpi-answered").textContent = answeredCount;
+      document.getElementById("kpi-accuracy").textContent = `${accuracy}%`;
+    }
+
+    // =========================================================================
+    // 視圖 1：初始化圖表與單元卡片 (Overview Charts & Unit Cards)
+    // =========================================================================
+    function initOverview() {
+      // 統計 13 單元題數
+      const unitCounts = {};
+      QUESTIONS.forEach((q) => {
+        unitCounts[q.unit] = (unitCounts[q.unit] || 0) + 1;
+      });
+      const unitNames = Object.keys(unitCounts);
+      const counts = Object.values(unitCounts);
+
+      // 渲染單元快速卡片
+      const cardsGrid = document.getElementById("unit-cards-grid");
+      cardsGrid.innerHTML = unitNames
+        .map((unitName) => {
+          const unitQs = QUESTIONS.filter((q) => q.unit === unitName);
+          const firstId = unitQs[0].id;
+          const shortTitle = unitName.split("：")[1] || unitName;
+          const unitNum = unitName.split("：")[0];
+          const trapCount = unitQs.filter((q) => q.tags.some((t) => t.startsWith("Trap"))).length;
+
+          return `
+            <button onclick="jumpToQuestionById(${firstId}, '${unitName}', 'ALL')"
+              class="text-left p-4 rounded-xl border border-stone-200 bg-stone-50/60 hover:bg-teal-50/60 hover:border-teal-300 transition-all group">
+              <div class="flex items-center justify-between text-xs font-semibold text-teal-700">
+                <span>${unitNum}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-stone-200 text-stone-700 group-hover:border-teal-300">
+                  ${unitQs.length} 題
+                </span>
+              </div>
+              <div class="mt-1.5 font-bold text-sm text-stone-900 group-hover:text-teal-900 line-clamp-1">
+                ${shortTitle}
+              </div>
+              <div class="mt-2 flex items-center justify-between text-[11px] text-stone-500">
+                <span>題號 Q${String(unitQs[0].id).padStart(2, "0")}–Q${String(unitQs[unitQs.length - 1].id).padStart(2, "0")}</span>
+                ${trapCount > 0 ? `<span class="text-amber-700 font-medium">含 ${trapCount} 陷阱題</span>` : `<span>核心概念題</span>`}
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+
+      // 填充篩選器下拉選單
+      const unitSelect = document.getElementById("filter-unit");
+      unitNames.forEach((u) => {
+        const opt = document.createElement("option");
+        opt.value = u;
+        opt.textContent = `${u}（${unitCounts[u]} 題）`;
+        unitSelect.appendChild(opt);
+      });
+
+      const tagSelect = document.getElementById("filter-tag");
+      KNOWLEDGE_ITEMS.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = `${item.code}：${item.title}（${item.qIds.length} 題）`;
+        tagSelect.appendChild(opt);
+      });
+
+      // Chart 1: 水平長條圖（各單元題數）
+      const shortLabels = unitNames.map((u) => {
+        const parts = u.split("：");
+        const label = parts[1] || u;
+        return label.length > 16 ? label.slice(0, 15) + "…" : label;
+      });
+
+      new Chart(document.getElementById("unitDistributionChart"), {
+        type: "bar",
+        data: {
+          labels: shortLabels,
+          datasets: [
+            {
+              label: "試題數量",
+              data: counts,
+              backgroundColor: "#0f766e",
+              hoverBackgroundColor: "#115e59",
+              borderRadius: 6,
+              barThickness: 16
+            }
+          ]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: (ctx) => unitNames[ctx[0].dataIndex],
+                label: (ctx) => `命題數：${ctx.raw} 題（佔比 ${Math.round((ctx.raw / 50) * 100)}%）`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { stepSize: 1, color: "#57534e" },
+              grid: { color: "#f5f5f4" }
+            },
+            y: {
+              ticks: { color: "#292524", font: { size: 11 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // Chart 2: 圓餅/甜甜圈圖（題目結果類型分佈）
+      const normalCount = QUESTIONS.filter((q) => q.outcomeType === "NORMAL_OUTPUT").length;
+      const compileErrCount = QUESTIONS.filter((q) => q.outcomeType === "COMPILE_ERROR").length;
+      const runtimeErrCount = QUESTIONS.filter((q) => q.outcomeType === "RUNTIME_EXCEPTION").length;
+
+      new Chart(document.getElementById("outcomeTypeChart"), {
+        type: "doughnut",
+        data: {
+          labels: [
+            "正常執行與特定輸出",
+            "執行期拋出例外 / 死結",
+            "編譯期失敗 (Compilation)"
+          ],
+          datasets: [
+            {
+              data: [normalCount, runtimeErrCount, compileErrCount],
+              backgroundColor: ["#0f766e", "#d97706", "#e11d48"],
+              borderWidth: 2,
+              borderColor: "#ffffff"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: "#44403c", padding: 16, font: { size: 12 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}：${ctx.raw} 題（${Math.round((ctx.raw / 50) * 100)}%）`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 視圖 2：互動模擬實戰演練邏輯 (Simulator Logic)
+    // =========================================================================
+    function applyFilters(resetIdx = true) {
+      const unitVal = document.getElementById("filter-unit").value;
+      const tagVal = document.getElementById("filter-tag").value;
+      const statusVal = document.getElementById("filter-status").value;
+      const searchVal = document.getElementById("filter-search").value.trim().toLowerCase();
+
+      filteredQuestions = QUESTIONS.filter((q) => {
+        if (unitVal !== "ALL" && q.unit !== unitVal) return false;
+        if (tagVal === "TRAP_ONLY" && !q.tags.some((t) => t.startsWith("Trap"))) return false;
+        if (tagVal !== "ALL" && tagVal !== "TRAP_ONLY" && !q.tags.includes(tagVal)) return false;
+
+        const ans = userAnswers[q.id];
+        if (statusVal === "UNANSWERED" && ans !== undefined) return false;
+        if (statusVal === "CORRECT" && ans !== q.answer) return false;
+        if (statusVal === "WRONG" && (ans === undefined || ans === q.answer)) return false;
+
+        if (searchVal) {
+          const matchId = String(q.id) === searchVal || `q${String(q.id).padStart(2, "0")}` === searchVal;
+          const matchText =
+            q.prompt.toLowerCase().includes(searchVal) ||
+            q.code.toLowerCase().includes(searchVal) ||
+            q.explanation.toLowerCase().includes(searchVal) ||
+            q.tags.some((t) => t.toLowerCase().includes(searchVal));
+          if (!matchId && !matchText) return false;
+        }
+        return true;
+      });
+
+      if (resetIdx) currentQuestionIndex = 0;
+      renderSimulator();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightJavaCode(code) {
+      const lines = code.split("\n");
+      const keywords = new Set([
+        "public", "private", "protected", "static", "final", "void", "class",
+        "interface", "enum", "record", "sealed", "permits", "extends", "implements",
+        "import", "new", "return", "if", "else", "for", "while", "switch", "case",
+        "default", "when", "try", "catch", "finally", "throw", "throws", "var",
+        "boolean", "int", "long", "float", "double", "char", "true", "false",
+        "null", "this", "super", "instanceof", "module", "requires", "exports",
+        "opens", "uses", "provides", "with", "transient", "volatile"
+      ]);
+
+      return lines
+        .map((line, i) => {
+          const commentIdx = line.indexOf("//");
+          const codePart = commentIdx !== -1 ? line.slice(0, commentIdx) : line;
+          const commentPart = commentIdx !== -1 ? line.slice(commentIdx) : "";
+
+          const tokens = codePart.split(/(".*?"|\b[A-Za-z_][A-Za-z0-9_]*\b|\b\d+(?:\.\d+)?[fFdDlL]?\b|@[A-Za-z_][A-Za-z0-9_]*)/g);
+          const highlighted = tokens
+            .map((tok) => {
+              if (!tok) return "";
+              const safe = escapeHtml(tok);
+              if (tok.startsWith('"') && tok.endsWith('"')) {
+                return `<span class="text-emerald-300">${safe}</span>`;
+              }
+              if (tok.startsWith("@")) {
+                return `<span class="text-amber-300">${safe}</span>`;
+              }
+              if (keywords.has(tok)) {
+                return `<span class="text-teal-300 font-semibold">${safe}</span>`;
+              }
+              if (/^\d/.test(tok)) {
+                return `<span class="text-orange-300">${safe}</span>`;
+              }
+              if (/^[A-Z][A-Za-z0-9_]*$/.test(tok)) {
+                return `<span class="text-sky-300">${safe}</span>`;
+              }
+              return `<span class="text-stone-100">${safe}</span>`;
+            })
+            .join("");
+
+          const safeComment = commentPart ? `<span class="text-stone-400 italic">${escapeHtml(commentPart)}</span>` : "";
+          return `<div class="table-row hover:bg-stone-800/70"><span class="table-cell select-none pr-4 text-right text-stone-500 w-8">${i + 1}</span><span class="table-cell whitespace-pre">${highlighted}${safeComment}</span></div>`;
+        })
+        .join("");
+    }
+
+    function selectAnswer(qId, optIdx) {
+      userAnswers[qId] = optIdx;
+      saveState();
+      renderSimulator();
+    }
+
+    function renderSimulator() {
+      const workspace = document.getElementById("question-workspace");
+      const navGrid = document.getElementById("mini-nav-grid");
+      const countBadge = document.getElementById("filtered-count-badge");
+
+      countBadge.textContent = `${filteredQuestions.length} 題`;
+
+      // 渲染右側題號網格
+      navGrid.innerHTML = filteredQuestions
+        .map((q, idx) => {
+          const ans = userAnswers[q.id];
+          const isCurrent = idx === currentQuestionIndex;
+          let colorClass = "bg-stone-100 text-stone-700 border-stone-200 hover:border-teal-500";
+          if (ans !== undefined) {
+            colorClass =
+              ans === q.answer
+                ? "bg-teal-600 text-white border-teal-600 font-bold"
+                : "bg-rose-600 text-white border-rose-600 font-bold";
+          }
+          const ringClass = isCurrent ? "ring-2 ring-stone-900 ring-offset-1" : "";
+          return `<button onclick="currentQuestionIndex=${idx}; renderSimulator();" class="h-8 rounded-lg border text-xs transition-all ${colorClass} ${ringClass}">${String(q.id).padStart(2, "0")}</button>`;
+        })
+        .join("");
+
+      if (filteredQuestions.length === 0) {
+        workspace.innerHTML = `
+          <div class="p-12 text-center">
+            <p class="text-base font-bold text-stone-800">沒有符合目前篩選條件的題目</p>
+            <p class="text-xs text-stone-500 mt-1">請嘗試調整單元、標籤或清除搜尋關鍵字。</p>
+            <button onclick="document.getElementById('filter-unit').value='ALL'; document.getElementById('filter-tag').value='ALL'; document.getElementById('filter-status').value='ALL'; document.getElementById('filter-search').value=''; applyFilters();"
+              class="mt-4 px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-semibold">
+              重設所有篩選器
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentQuestionIndex >= filteredQuestions.length) currentQuestionIndex = 0;
+      const q = filteredQuestions[currentQuestionIndex];
+      const userChoice = userAnswers[q.id];
+      const hasAnswered = userChoice !== undefined;
+
+      const tagsHtml = q.tags
+        .map((t) => {
+          const isTrap = t.startsWith("Trap");
+          return `<span class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold border ${
+            isTrap
+              ? "bg-amber-50 text-amber-800 border-amber-200"
+              : "bg-teal-50 text-teal-800 border-teal-200"
+          }">${t}</span>`;
+        })
+        .join("");
+
+      const optionsHtml = q.options
+        .map((opt, idx) => {
+          const letter = String.fromCharCode(65 + idx);
+          let btnClass = "border-stone-200 bg-white hover:border-teal-600 hover:bg-teal-50/40";
+          let badgeClass = "bg-stone-100 text-stone-700 border-stone-300";
+          let statusBadge = "";
+
+          if (hasAnswered) {
+            if (idx === q.answer) {
+              btnClass = "border-teal-600 bg-teal-50/80 ring-1 ring-teal-600";
+              badgeClass = "bg-teal-700 text-white border-teal-700";
+              statusBadge = `<span class="text-xs font-bold text-teal-700 shrink-0">✓ 正確答案</span>`;
+            } else if (idx === userChoice && idx !== q.answer) {
+              btnClass = "border-rose-500 bg-rose-50/80 ring-1 ring-rose-500";
+              badgeClass = "bg-rose-600 text-white border-rose-600";
+              statusBadge = `<span class="text-xs font-bold text-rose-700 shrink-0">✕ 您的選擇</span>`;
+            } else {
+              btnClass = "border-stone-200 bg-stone-50/50 opacity-65";
+            }
+          }
+
+          return `
+            <button onclick="selectAnswer(${q.id}, ${idx})" class="w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${btnClass}">
+              <div class="flex items-center gap-3">
+                <span class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs font-bold shrink-0 ${badgeClass}">${letter}</span>
+                <span class="text-sm font-medium text-stone-800 font-mono">${escapeHtml(opt)}</span>
+              </div>
+              ${statusBadge}
+            </button>
+          `;
+        })
+        .join("");
+
+      const explanationHtml = hasAnswered
+        ? `
+          <div class="mt-6 p-5 rounded-xl border ${
+            userChoice === q.answer
+              ? "bg-teal-50/60 border-teal-200"
+              : "bg-amber-50/70 border-amber-200"
+          }">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-bold ${
+                userChoice === q.answer ? "text-teal-800" : "text-rose-700"
+              }">
+                ${userChoice === q.answer ? "🎉 回答正確！" : "💡 回答錯誤，"}標準答案為選項 ${String.fromCharCode(65 + q.answer)}
+              </span>
+              <span class="text-xs font-mono text-stone-500">考點關聯：${q.tags.join(", ")}</span>
+            </div>
+            <p class="text-sm text-stone-700 leading-relaxed">${escapeHtml(q.explanation)}</p>
+          </div>
+        `
+        : "";
+
+      workspace.innerHTML = `
+        <div class="px-6 py-4 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-xs font-bold">
+              第 ${String(q.id).padStart(2, "0")} 題
+            </span>
+            <span class="text-xs font-semibold text-stone-600">${q.unit}</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${tagsHtml}
+          </div>
+        </div>
+
+        <div class="p-6">
+          <h3 class="text-base sm:text-lg font-bold text-stone-900">${escapeHtml(q.prompt)}</h3>
+
+          <div class="my-4 rounded-xl bg-stone-900 border border-stone-800 overflow-hidden shadow-xs">
+            <div class="px-4 py-1.5 bg-stone-950 border-b border-stone-800 flex items-center justify-between text-[11px] font-mono text-stone-400">
+              <span>Q${String(q.id).padStart(2, "0")}.java</span>
+              <span>Java SE 17 / 21</span>
+            </div>
+            <div class="p-4 overflow-x-auto code-scroll text-xs sm:text-sm font-mono leading-relaxed">
+              <div class="table w-full">${highlightJavaCode(q.code)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 mt-5">
+            ${optionsHtml}
+          </div>
+
+          ${explanationHtml}
+        </div>
+
+        <div class="px-6 py-3.5 bg-stone-50 border-t border-stone-200 flex items-center justify-between">
+          <button onclick="if(currentQuestionIndex > 0){ currentQuestionIndex--; renderSimulator(); }"
+            ${currentQuestionIndex === 0 ? "disabled" : ""}
+            class="px-4 py-2 rounded-xl border border-stone-300 bg-white text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-40">
+            ← 上一題
+          </button>
+          <span class="text-xs text-stone-500">
+            目前清單第 <strong class="text-stone-900">${currentQuestionIndex + 1}</strong> / ${filteredQuestions.length} 題
+          </span>
+          <button onclick="if(currentQuestionIndex < filteredQuestions.length - 1){ currentQuestionIndex++; renderSimulator(); }"
+            ${currentQuestionIndex >= filteredQuestions.length - 1 ? "disabled" : ""}
+            class="px-4 py-2 rounded-xl bg-teal-700 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-40">
+            下一題 →
+          </button>
+        </div>
+      `;
+    }
+
+    function resetProgress() {
+      userAnswers = {};
+      saveState();
+      renderSimulator();
+      renderAnswerMatrix();
+    }
+
+    // =========================================================================
+    // 視圖 3：考點與陷阱圖譜渲染 (Knowledge Map)
+    // =========================================================================
+    function renderKnowledgeMap(filterType = "ALL") {
+      document.querySelectorAll(".km-filter-btn").forEach((btn) => {
+        btn.className = "km-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-stone-100 text-stone-700 hover:bg-stone-200";
+      });
+      const activeBtn =
+        filterType === "ALL"
+          ? document.getElementById("km-btn-all")
+          : filterType === "OBJ"
+          ? document.getElementById("km-btn-obj")
+          : document.getElementById("km-btn-trap");
+      activeBtn.className = "km-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-teal-700 text-white";
+
+      const items = KNOWLEDGE_ITEMS.filter((item) => filterType === "ALL" || item.type === filterType);
+      const grid = document.getElementById("knowledge-map-grid");
+
+      grid.innerHTML = items
+        .map((item) => {
+          const isTrap = item.type === "TRAP";
+          const qButtons = item.qIds
+            .map(
+              (qid) =>
+                `<button onclick="jumpToQuestionById(${qid}, 'ALL', '${item.code}')" class="px-2 py-1 rounded-md text-xs font-mono font-bold bg-stone-100 hover:bg-teal-700 hover:text-white text-stone-800 transition-colors">Q${String(qid).padStart(2, "0")}</button>`
+            )
+            .join("");
+
+          return `
+            <div class="bg-white rounded-2xl p-5 border ${
+              isTrap ? "border-amber-200/80" : "border-stone-200"
+            } shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold ${
+                    isTrap
+                      ? "bg-amber-100 text-amber-900"
+                      : "bg-teal-100 text-teal-900"
+                  }">${item.code}</span>
+                  <span class="text-[11px] font-medium text-stone-400">
+                    ${isTrap ? "高頻易錯陷阱" : "核心認證考點"}
+                  </span>
+                </div>
+                <h3 class="text-sm font-bold text-stone-900 mb-1.5">${item.title}</h3>
+                <p class="text-xs text-stone-600 leading-relaxed">${item.desc}</p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
+                <span class="text-[11px] text-stone-500">關聯試題：</span>
+                <div class="flex flex-wrap gap-1">${qButtons}</div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // =========================================================================
+    // 視圖 4：快速對答案總表 (Answer Matrix)
+    // =========================================================================
+    function toggleMatrixAnswers() {
+      showMatrixAnswersFlag = !showMatrixAnswersFlag;
+      renderAnswerMatrix();
+    }
+
+    function renderAnswerMatrix() {
+      const container = document.getElementById("answer-matrix-container");
+      container.innerHTML = QUESTIONS.map((q) => {
+        const ansLetter = String.fromCharCode(65 + q.answer);
+        const userAns = userAnswers[q.id];
+        let badgeStyle = "bg-stone-50 border-stone-200 text-stone-800 hover:border-teal-600";
+        if (userAns !== undefined) {
+          badgeStyle =
+            userAns === q.answer
+              ? "bg-teal-50 border-teal-400 text-teal-900"
+              : "bg-rose-50 border-rose-400 text-rose-900";
+        }
+
+        return `
+          <button onclick="inspectMatrixQuestion(${q.id})" class="p-2.5 rounded-xl border text-center transition-all ${badgeStyle}">
+            <div class="text-[11px] font-mono text-stone-500">Q${String(q.id).padStart(2, "0")}</div>
+            <div class="text-base font-extrabold mt-0.5">
+              ${showMatrixAnswersFlag ? ansLetter : "?"}
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function inspectMatrixQuestion(qId) {
+      const q = QUESTIONS.find((item) => item.id === qId);
+      if (!q) return;
+      const ansLetter = String.fromCharCode(65 + q.answer);
+      const inspector = document.getElementById("matrix-inspector");
+
+      inspector.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-stone-200">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-md bg-stone-900 text-white text-xs font-bold mr-2">第 ${String(q.id).padStart(2, "0")} 題</span>
+            <span class="text-xs font-semibold text-stone-600">${q.unit}</span>
+          </div>
+          <button onclick="jumpToQuestionById(${q.id})" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">
+            在模擬實戰中開啟此題 →
+          </button>
+        </div>
+        <div class="mt-4">
+          <p class="text-sm font-bold text-stone-900">${escapeHtml(q.prompt)}</p>
+          <div class="my-3 rounded-xl bg-stone-900 p-4 overflow-x-auto code-scroll text-xs font-mono leading-relaxed">
+            <div class="table w-full">${highlightJavaCode(q.code)}</div>
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50/70 border border-teal-200 text-sm">
+            <div class="font-bold text-teal-900 mb-1">
+              標準答案：選項 ${ansLetter}（${escapeHtml(q.options[q.answer])}）
+            </div>
+            <p class="text-stone-700 text-xs sm:text-sm leading-relaxed">${escapeHtml(q.explanation)}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 初始化啟動 (Bootstrap)
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      initOverview();
+      updateGlobalKPIs();
+      renderKnowledgeMap("ALL");
+      renderAnswerMatrix();
+    });
+  </script>
+</body>
+</html>
