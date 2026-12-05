@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java 認證高頻考點與易錯陷阱互動模擬考場 (50題)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 550px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 280px;
+            max-height: 320px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+        pre code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 antialiased selection:bg-amber-200 selection:text-stone-900">
+
+    <!-- Chosen Palette: Warm Stone Neutrals (bg-stone-50, bg-white, border-stone-200) with Slate/Amber Accents (text-slate-800, bg-amber-600, bg-emerald-600) -->
+    <!-- Application Structure Plan: Designed as a two-part Interactive Study & Assessment Dashboard. Top section provides an Overview & Analytics Panel (KPI scorecards, Chart.js topic distribution donut chart, and Chart.js live mastery radar/bar chart) to give learners structural insight into the 50 exam questions. Bottom section provides an Interactive Exam & Study Workspace with mode switching (Practice Mode with instant grading vs. Study/Review Mode), category filtering, search, progress tracking, and interactive question cards with syntax-formatted code snippets and detailed explanations. This non-linear, task-oriented structure transforms a static 50-question Markdown document into an active learning tool. -->
+    <!-- Visualization & Content Choices: 1. Exam Topic Distribution (Goal: Inform/Organize -> Donut Chart via Chart.js/Canvas -> Interactive click-to-filter -> Visualizes weight of Java core domains across the 50 questions). 2. Live Performance by Domain (Goal: Compare/Track -> Horizontal Bar Chart via Chart.js/Canvas -> Dynamically updates as user answers questions -> Provides immediate diagnostic feedback on weak areas). 3. Interactive Question Cards (Goal: Engage/Synthesize -> HTML/Tailwind + Vanilla JS state -> Click options to grade, filter by status/topic, toggle explanations -> Replaces passive reading with active recall). -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <header class="bg-white border-b border-stone-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="inline-block px-2.5 py-0.5 text-xs font-semibold tracking-wider uppercase bg-amber-100 text-amber-800 rounded-md">Java SE 21 認證衝刺</span>
+                    <span class="text-xs text-stone-500">高頻考點 A-1~A-15 & 易錯陷阱 Top 20</span>
+                </div>
+                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Java 認證互動模擬考場與弱點分析儀表板</h1>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnModePractice" class="px-4 py-2 text-sm font-medium rounded-lg bg-slate-800 text-white shadow-sm transition hover:bg-slate-700">
+                    ✍️ 模擬測驗模式
+                </button>
+                <button id="btnModeReview" class="px-4 py-2 text-sm font-medium rounded-lg bg-stone-100 text-stone-700 border border-stone-300 transition hover:bg-stone-200">
+                    📖 解析總覽模式
+                </button>
+                <button id="btnReset" class="px-3 py-2 text-sm font-medium rounded-lg text-rose-700 bg-rose-50 border border-rose-200 transition hover:bg-rose-100" title="清除所有作答紀錄">
+                    ↺ 重置進度
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- Section 1: Overview & Analytics -->
+        <section aria-labelledby="analytics-heading" class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
+            <div class="mb-6">
+                <h2 id="analytics-heading" class="text-lg font-bold text-slate-900">📊 考題結構分布與即時作答診斷</h2>
+                <p class="text-sm text-stone-600 mt-1">
+                    本區塊將 50 題模擬試題依 Java 核心知識領域進行結構化分類。左側圖表呈現各考點的題數佔比（點擊圖表區塊可直接篩選該領域題目），右側圖表則會根據您的即時作答紀錄，動態計算各知識領域的正確率，協助您精準鎖定易錯盲點。
+                </p>
+            </div>
+
+            <!-- KPI Summary Row -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-stone-50 rounded-xl p-4 border border-stone-200">
+                    <div class="text-xs font-medium text-stone-500 uppercase">總題數</div>
+                    <div class="text-2xl font-bold text-slate-900 mt-1">50 <span class="text-sm font-normal text-stone-500">題</span></div>
+                    <div class="text-xs text-stone-500 mt-1">涵蓋 6 大核心考點領域</div>
+                </div>
+                <div class="bg-stone-50 rounded-xl p-4 border border-stone-200">
+                    <div class="text-xs font-medium text-stone-500 uppercase">已完成作答</div>
+                    <div class="text-2xl font-bold text-amber-600 mt-1"><span id="statAnswered">0</span> <span class="text-sm font-normal text-stone-500">/ 50</span></div>
+                    <div class="w-full bg-stone-200 rounded-full h-1.5 mt-2">
+                        <div id="progressBar" class="bg-amber-600 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="bg-stone-50 rounded-xl p-4 border border-stone-200">
+                    <div class="text-xs font-medium text-stone-500 uppercase">目前答對題數</div>
+                    <div class="text-2xl font-bold text-emerald-600 mt-1"><span id="statCorrect">0</span> <span class="text-sm font-normal text-stone-500">題</span></div>
+                    <div class="text-xs text-stone-500 mt-1">答錯：<span id="statWrong" class="font-semibold text-rose-600">0</span> 題</div>
+                </div>
+                <div class="bg-stone-50 rounded-xl p-4 border border-stone-200">
+                    <div class="text-xs font-medium text-stone-500 uppercase">即時正確率</div>
+                    <div class="text-2xl font-bold text-slate-900 mt-1"><span id="statAccuracy">0%</span></div>
+                    <div id="statStatusBadge" class="text-xs text-stone-500 mt-1">認證及格標準參考：68%</div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                <div class="flex flex-col bg-stone-50/60 rounded-xl p-4 border border-stone-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-slate-800">考點領域題數分布（點擊圖表可篩選）</h3>
+                        <button id="btnClearChartFilter" class="hidden text-xs text-amber-700 hover:underline font-medium">清除圖表篩選</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="topicDistributionChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="flex flex-col bg-stone-50/60 rounded-xl p-4 border border-stone-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-slate-800">各領域即時答對率追蹤 (%)</h3>
+                        <span class="text-xs text-stone-500">隨作答即時更新</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="domainAccuracyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Interactive Exam & Study Workspace -->
+        <section aria-labelledby="workspace-heading" class="space-y-6">
+            <div class="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm">
+                <div class="mb-5">
+                    <h2 id="workspace-heading" class="text-lg font-bold text-slate-900">🎯 互動題庫演練與解析檢索</h2>
+                    <p class="text-sm text-stone-600 mt-1">
+                        在「模擬測驗模式」下點擊選項即可立即獲得對錯回饋與觀念解析；切換至「解析總覽模式」則會直接展開所有題目的正確答案與陷阱提示，適合考前快速衝刺複習。您亦可透過下方篩選器鎖定特定主題或錯題進行加強。
+                    </p>
+                </div>
+
+                <!-- Filter & Search Controls -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2 border-t border-stone-100">
+                    <div class="md:col-span-4">
+                        <label for="categoryFilter" class="block text-xs font-semibold text-stone-600 mb-1">知識領域篩選</label>
+                        <select id="categoryFilter" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 focus:border-amber-500 focus:outline-none">
+                            <option value="ALL">全部領域 (50 題)</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-4">
+                        <label for="statusFilter" class="block text-xs font-semibold text-stone-600 mb-1">作答狀態篩選</label>
+                        <select id="statusFilter" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 focus:border-amber-500 focus:outline-none">
+                            <option value="ALL">顯示全部題目</option>
+                            <option value="UNANSWERED">尚未作答</option>
+                            <option value="WRONG">僅顯示答錯題目（錯題本）</option>
+                            <option value="CORRECT">僅顯示答對題目</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-4">
+                        <label for="searchInput" class="block text-xs font-semibold text-stone-600 mb-1">關鍵字搜尋（題幹、API、解析）</label>
+                        <input type="text" id="searchInput" placeholder="例如：var, record, parallelStream, DST..." class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-800 focus:border-amber-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-stone-100 text-xs text-stone-500">
+                    <div>目前顯示：<span id="visibleCount" class="font-bold text-slate-800">50</span> 題</div>
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> 正確</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 錯誤</span>
+                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-stone-300 inline-block"></span> 未作答</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Cards Container -->
+            <div id="questionsContainer" class="space-y-5"></div>
+        </section>
+
+    </main>
+
+    <footer class="bg-white border-t border-stone-200 mt-16 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-xs text-stone-500">
+            Java 認證高頻考點與易錯陷阱模擬考 (50題) • 互動式學習與自我評量系統
+        </div>
+    </footer>
+
+    <script>
+        const examData = [
+            {
+                id: 1,
+                category: "語法基礎、型別與初始化",
+                question: "下列哪一段關於區域變數型別推斷（`var`）的程式碼可以成功通過編譯？",
+                code: "",
+                options: [
+                    "`var x;`",
+                    "`var y = null;`",
+                    "`var list = new ArrayList<>();`",
+                    "`public var getValue() { return 10; }`"
+                ],
+                correctIndex: 2,
+                explanation: "`var list = new ArrayList<>();`（無目標型別時會推斷為 `ArrayList<Object>`；`var` 必須有初始化、不可為 `null`，且僅限區域變數使用）。"
+            },
+            {
+                id: 2,
+                category: "語法基礎、型別與初始化",
+                question: "若類別中同時定義了以下三個多載方法，當呼叫 `test(10)` 時，螢幕上會印出什麼？",
+                code: "void test(long x) { System.out.print(\"long\"); }\nvoid test(Integer x) { System.out.print(\"Integer\"); }\nvoid test(int... x) { System.out.print(\"varargs\"); }",
+                options: [
+                    "`long`",
+                    "`Integer`",
+                    "`varargs`",
+                    "編譯錯誤（Ambiguous method call）"
+                ],
+                correctIndex: 0,
+                explanation: "`long`（多載解析順序為：1. 不裝箱、不 varargs（精確/寬廣化） → 2. 允許裝箱/拆箱 → 3. 允許 varargs）。"
+            },
+            {
+                id: 3,
+                category: "語法基礎、型別與初始化",
+                question: "執行 `Math.round(3.5f)` 與 `Math.round(3.5)` 時，兩者的回傳型別分別為何？",
+                code: "",
+                options: [
+                    "前者為 `int`，後者為 `long`",
+                    "前者為 `float`，後者為 `double`",
+                    "兩者皆為 `int`",
+                    "兩者皆為 `long`"
+                ],
+                correctIndex: 0,
+                explanation: "前者為 `int`（接收 `float`），後者為 `long`（接收 `double`）。"
+            },
+            {
+                id: 4,
+                category: "語法基礎、型別與初始化",
+                question: "執行下列程式碼後，輸出結果為何？",
+                code: "class InitOrder {\n    static { System.out.print(\"A\"); }\n    { System.out.print(\"B\"); }\n    InitOrder() { System.out.print(\"C\"); }\n    static String s = print(\"D\");\n    String inst = print(\"E\");\n    static String print(String msg) { System.out.print(msg); return msg; }\n    public static void main(String[] args) {\n        new InitOrder();\n    }\n}",
+                options: [
+                    "`ADBEC`",
+                    "`DABEC`",
+                    "`ABCDE`",
+                    "`ADBCE`"
+                ],
+                correctIndex: 0,
+                explanation: "`ADBEC`（類別載入依原始碼順序執行 static 區塊/欄位 `A` → `D`；建立物件時依序執行實例區塊/欄位 `B` → `E`，最後執行建構子本體 `C`）。"
+            },
+            {
+                id: 5,
+                category: "物件導向、Record 與 Enum",
+                question: "在 Java 介面（Interface）中，關於各種成員的預設修飾子與存取規則，下列敘述何者正確？",
+                code: "",
+                options: [
+                    "介面中的 `private` 方法只能在該介面內部的 `default` 或其他 `private` 方法中呼叫",
+                    "介面中的常數預設為 `public static`，可以透過 `private` 修飾",
+                    "介面中的 `static` 方法會被實作該介面的類別繼承，可透過實例呼叫",
+                    "介面中的 `default` 方法只能透過 `介面名.方法()` 呼叫"
+                ],
+                correctIndex: 0,
+                explanation: "介面中的 `private` 方法只能在該介面內部的 `default` 或其他 `private` 方法中呼叫；介面 `static` 方法不會被繼承，只能透過 `介面名.方法()` 呼叫。"
+            },
+            {
+                id: 6,
+                category: "物件導向、Record 與 Enum",
+                question: "觀察以下兩段文字區塊（Text Block）的宣告，關於 `s1.length()` 與 `s2.length()` 的值，下列何者正確？",
+                code: "String s1 = \"\"\"\n    Java\"\"\";\nString s2 = \"\"\"\n    Java\n    \"\"\";",
+                options: [
+                    "`s1.length()` 為 4，`s2.length()` 為 5",
+                    "`s1.length()` 為 4，`s2.length()` 為 4",
+                    "`s1.length()` 為 8，`s2.length()` 為 9",
+                    "`s1.length()` 為 5，`s2.length()` 為 6"
+                ],
+                correctIndex: 0,
+                explanation: "`s1.length()` 為 4，`s2.length()` 為 5（結尾 `\"\"\"` 與內容同行不含最後換行；獨立一行則含最後換行，且共同縮排會被移除）。"
+            },
+            {
+                id: 7,
+                category: "物件導向、Record 與 Enum",
+                question: "執行下列 `String` 操作程式碼後，輸出結果為何？",
+                code: "String str = \"  Hello Java  \";\nstr.trim();\nstr.replace(\"Java\", \"World\");\nSystem.out.println(\"[\" + str + \"]\");",
+                options: [
+                    "`[  Hello Java  ]`",
+                    "`[Hello World]`",
+                    "`[  Hello World  ]`",
+                    "`[Hello Java]`"
+                ],
+                correctIndex: 0,
+                explanation: "`[  Hello Java  ]`（`String` 是不可變物件，`trim()` 與 `replace()` 皆回傳新物件，原字串不變）。"
+            },
+            {
+                id: 8,
+                category: "物件導向、Record 與 Enum",
+                question: "關於 Java `record` 的語法規則，下列哪一個定義是合法且能通過編譯的？",
+                code: "",
+                options: [
+                    "`record Point(int x, int y) { static int count; Point { x = Math.abs(x); } }`",
+                    "`record Point(int x, int y) { int z; }`",
+                    "`record Point(int x, int y) { { System.out.println(\"init\"); } }`",
+                    "`record Point(int x, int y) { Point { this.x = Math.abs(x); } }`"
+                ],
+                correctIndex: 0,
+                explanation: "`record` 不能有實例欄位、不能有實例初始化區塊，精簡建構子（Compact Constructor）不可使用 `this.x =` 賦值。"
+            },
+            {
+                id: 9,
+                category: "物件導向、Record 與 Enum",
+                question: "假設有一個列舉定義如下，執行 `Status.valueOf(\"200\")` 的結果為何？",
+                code: "enum Status {\n    OK(\"200\"), ERROR(\"500\");\n    private String code;\n    Status(String code) { this.code = code; }\n    @Override public String toString() { return code; }\n}",
+                options: [
+                    "拋出 `IllegalArgumentException`",
+                    "回傳 `Status.OK`",
+                    "編譯錯誤",
+                    "回傳 `null`"
+                ],
+                correctIndex: 0,
+                explanation: "拋出 `IllegalArgumentException`（`Enum.valueOf(String)` 只認 `name()` 原始常數名 `\"OK\"`，與 `toString()` 無關）。"
+            },
+            {
+                id: 10,
+                category: "Pattern Matching 與例外處理",
+                question: "下列哪一段使用 Pattern Matching 與 `switch` 的程式碼會導致編譯錯誤？",
+                code: "",
+                options: [
+                    "`if (obj instanceof String s || s.length() > 5) { System.out.println(s); }`",
+                    "`if (obj instanceof String s && s.length() > 5) { System.out.println(s); }`",
+                    "`switch (obj) { case String s when s.length() > 5 -> System.out.println(s); default -> {} }`",
+                    "`switch (obj) { case null -> System.out.println(\"null\"); default -> {} }`"
+                ],
+                correctIndex: 0,
+                explanation: "使用 `||` 時，若左側為 `false`，右側 `s` 並未綁定成功，不符合 flow scoping 規則，導致編譯錯誤。"
+            },
+            {
+                id: 11,
+                category: "Pattern Matching 與例外處理",
+                question: "在 Java 21 的 `switch` 表達式或陳述句中，關於 `default` 與 `case` 順序的規則，下列何者正確？",
+                code: "",
+                options: [
+                    "在模式匹配 `switch` 中，將 `default` 放在任何模式 `case` 之前會導致編譯錯誤",
+                    "同一個 `switch` 區塊內可以混用 `case X:` 與 `case Y ->`",
+                    "若 `switch` 針對 `sealed` 型別進行窮盡匹配，仍必須強制加上 `default` 分支",
+                    "若未撰寫 `case null`，傳入 `null` 時會自動落入 `default` 分支"
+                ],
+                correctIndex: 0,
+                explanation: "在模式匹配 `switch` 中，將 `default` 放在任何模式 `case` 之前會導致編譯錯誤（`default` 會支配後面的模式 `case`）。"
+            },
+            {
+                id: 12,
+                category: "Pattern Matching 與例外處理",
+                question: "執行下列包含 `try-with-resources` 的程式碼，最終會拋出什麼例外？",
+                code: "class Resource implements AutoCloseable {\n    public void close() { throw new RuntimeException(\"CloseError\"); }\n}\npublic class TestEx {\n    public static void main(String[] args) {\n        try (Resource r = new Resource()) {\n            throw new IllegalArgumentException(\"TryError\");\n        }\n    }\n}",
+                options: [
+                    "`IllegalArgumentException: TryError`（附帶 1 個 suppressed 例外）",
+                    "`RuntimeException: CloseError`（附帶 1 個 suppressed 例外）",
+                    "僅拋出 `RuntimeException: CloseError`",
+                    "編譯錯誤，未處理受檢例外"
+                ],
+                correctIndex: 0,
+                explanation: "`try` 區塊主體拋出的例外為主例外，`close()` 拋出的例外會被放入 `getSuppressed()` 陣列中。"
+            },
+            {
+                id: 13,
+                category: "Pattern Matching 與例外處理",
+                question: "執行下列方法 `calc()` 的回傳值為何？",
+                code: "int calc() {\n    try {\n        throw new Exception();\n    } catch (Exception e) {\n        return 1;\n    } finally {\n        return 2;\n    }\n}",
+                options: [
+                    "`2`",
+                    "`1`",
+                    "拋出 `Exception`",
+                    "編譯錯誤"
+                ],
+                correctIndex: 0,
+                explanation: "`2`（`finally` 區塊一定會執行，若其中包含 `return`，會覆蓋 `catch` 中的回傳值）。"
+            },
+            {
+                id: 14,
+                category: "Pattern Matching 與例外處理",
+                question: "父類別中定義了方法 `void process() throws IOException`。子類別在覆寫此方法時，下列哪一個簽章是合法的？",
+                code: "",
+                options: [
+                    "`void process() throws FileNotFoundException, RuntimeException`",
+                    "`void process() throws Exception`",
+                    "`void process() throws IOException, SQLException`",
+                    "`void process() throws Throwable`"
+                ],
+                correctIndex: 0,
+                explanation: "覆寫方法不可拋出更寬的 checked exception，但可以拋出其子類別（如 `FileNotFoundException`）或任何 `RuntimeException`。"
+            },
+            {
+                id: 15,
+                category: "集合框架與 Stream API",
+                question: "比較 `Arrays.asList(arr)` 與 `List.of(arr)` 所建立的 `List` 物件，下列敘述何者正確？",
+                code: "",
+                options: [
+                    "`Arrays.asList` 允許透過 `set()` 修改元素且會同步影響原陣列；`List.of` 呼叫 `set()` 會拋出例外",
+                    "兩者皆允許呼叫 `add()` 與 `remove()`",
+                    "兩者皆允許存入 `null` 元素",
+                    "修改原陣列 `arr` 的元素內容時，`List.of(arr)` 的內容也會同步改變"
+                ],
+                correctIndex: 0,
+                explanation: "`Arrays.asList` 為固定大小視圖可 `set()`；`List.of` 為完全不可變集合，任何修改皆會拋出 `UnsupportedOperationException`。"
+            },
+            {
+                id: 16,
+                category: "集合框架與 Stream API",
+                question: "關於 `Collections.unmodifiableList(sourceList)` 所回傳的集合，下列敘述何者正確？",
+                code: "",
+                options: [
+                    "透過 `sourceList.add(...)` 新增元素後，唯讀視圖中也會看到該新增元素",
+                    "它是 `sourceList` 的深層拷貝（Deep Copy），與原集合完全獨立",
+                    "呼叫 `unmodifiableList.set(0, val)` 會靜默失敗而不拋出任何例外",
+                    "`sourceList` 若包含 `null` 元素，呼叫 `Collections.unmodifiableList` 時會拋出 `NullPointerException`"
+                ],
+                correctIndex: 0,
+                explanation: "`Collections.unmodifiableList` 是底層集合的唯讀視圖（View），原集合被修改時，唯讀視圖內容也會同步反映。"
+            },
+            {
+                id: 17,
+                category: "集合框架與 Stream API",
+                question: "執行下列 Java 21 `SequencedCollection` 相關操作後，輸出結果為何？",
+                code: "var set = new LinkedHashSet<String>();\nset.add(\"A\");\nset.add(\"B\");\nset.add(\"C\");\nset.addFirst(\"B\");\nSystem.out.println(set);",
+                options: [
+                    "`[B, A, C]`",
+                    "`[A, B, C]`",
+                    "`[B, A, B, C]`",
+                    "拋出 `UnsupportedOperationException`"
+                ],
+                correctIndex: 0,
+                explanation: "`[B, A, C]`（`LinkedHashSet.addFirst` 會將已存在的元素重新定位移動到最前面）。"
+            },
+            {
+                id: 18,
+                category: "集合框架與 Stream API",
+                question: "使用 `ArrayDeque` 作為雙向佇列執行以下操作後，印出的結果為何？",
+                code: "Deque<Integer> d = new ArrayDeque<>();\nd.offerFirst(1);\nd.offerLast(2);\nd.offerFirst(3);\nSystem.out.print(d.peekLast() + \" \");\nfor (int x : d) System.out.print(x);",
+                options: [
+                    "`2 312`",
+                    "`3 213`",
+                    "`2 123`",
+                    "`3 312`"
+                ],
+                correctIndex: 0,
+                explanation: "`2 312`（佇列內容由 front 到 back 為 `[3, 1, 2]`，`peekLast()` 為 `2`，迭代順序為 `front -> back`）。"
+            },
+            {
+                id: 19,
+                category: "集合框架與 Stream API",
+                question: "執行下列 Stream 程式碼時，會發生什麼情況？",
+                code: "Stream.iterate(1, n -> n + 1)\n      .sorted()\n      .limit(5)\n      .forEach(System.out::println);",
+                options: [
+                    "程式永遠不會結束（或最終拋出 `OutOfMemoryError`）",
+                    "印出 `1` 到 `5` 後正常結束",
+                    "編譯錯誤，無限串流不可呼叫 `sorted()`",
+                    "拋出 `IllegalStateException`"
+                ],
+                correctIndex: 0,
+                explanation: "`sorted()` 為 stateful（有狀態）中間操作，必須收集完所有元素才能排序，對無限 Stream 進行排序永遠無法完成。"
+            },
+            {
+                id: 20,
+                category: "集合框架與 Stream API",
+                question: "執行下列 Stream 程式碼，其輸出結果為何？",
+                code: "List.of(1, 2, 3, 4, 1, 2).stream()\n    .dropWhile(n -> n < 3)\n    .forEach(System.out::print);",
+                options: [
+                    "`3412`",
+                    "`34`",
+                    "`1212`",
+                    "`123412`"
+                ],
+                correctIndex: 0,
+                explanation: "`3412`（`dropWhile` 只作用在前綴，一旦遇到第一個不符合條件的元素 `3`，便停止丟棄並保留後續所有元素）。"
+            },
+            {
+                id: 21,
+                category: "集合框架與 Stream API",
+                question: "在使用並行串流 `parallelStream()` 時，下列哪一段程式碼保證每次執行都一定會按照原本集合的順序 `12345` 印出？",
+                code: "",
+                options: [
+                    "`List.of(1, 2, 3, 4, 5).parallelStream().forEachOrdered(System.out::print);`",
+                    "`List.of(1, 2, 3, 4, 5).parallelStream().forEach(System.out::print);`",
+                    "`Set.of(1, 2, 3, 4, 5).parallelStream().forEachOrdered(System.out::print);`",
+                    "`List.of(1, 2, 3, 4, 5).parallelStream().unordered().forEachOrdered(System.out::print);`"
+                ],
+                correctIndex: 0,
+                explanation: "`parallel().forEach` 不保證順序，必須對有序來源（如 `List`）使用 `forEachOrdered` 才能保證輸出順序。"
+            },
+            {
+                id: 22,
+                category: "集合框架與 Stream API",
+                question: "執行下列並行 `reduce` 運算時，為什麼結果可能會大於預期的 `6`？",
+                code: "int sum = List.of(1, 2, 3).parallelStream()\n              .reduce(10, (a, b) -> a + b, (a, b) -> a + b);",
+                options: [
+                    "因為 `identity` 參數 `10` 不是加法的單位元素，會被套用到每個並行分割區上",
+                    "因為 `combiner` 函式使用了減法而非乘法",
+                    "因為 `List.of` 回傳的串流不支援並行運算",
+                    "因為累加器 `(a, b) -> a + b` 不具備結合律（Associativity）"
+                ],
+                correctIndex: 0,
+                explanation: "加法單位元素應為 `0`，並行運算時 `identity`（`10`）會套用到每個分割區上再合併，導致結果變大。"
+            },
+            {
+                id: 23,
+                category: "集合框架與 Stream API",
+                question: "使用 `Collectors.groupingBy(String::length, Collectors.counting())` 對 `Stream<String>` 進行分組統計時，回傳的 `Map` 型別為何？",
+                code: "",
+                options: [
+                    "`Map<Integer, Long>`",
+                    "`Map<Integer, Integer>`",
+                    "`Map<String, Long>`",
+                    "`Map<Long, Integer>`"
+                ],
+                correctIndex: 0,
+                explanation: "`Map<Integer, Long>`（`Collectors.counting()` 的結果型別固定為 `Long`）。"
+            },
+            {
+                id: 24,
+                category: "多執行緒與併發控制",
+                question: "比較 `java.util.concurrent.locks.Lock` 介面中的 `lock()` 與 `tryLock()` 方法，下列敘述何者正確？",
+                code: "",
+                options: [
+                    "`lock()` 會阻塞直到取得鎖定（無回傳值）；`tryLock()` 會立即回傳 `boolean` 表示是否成功取得鎖定",
+                    "`lock()` 與 `tryLock()` 皆會阻塞等待直到取得鎖定",
+                    "在 `ReentrantReadWriteLock` 中，執行緒持有讀鎖（ReadLock）時可直接呼叫 `writeLock().lock()` 升級為寫鎖",
+                    "`tryLock()` 在無法取得鎖定時會直接拋出 `IllegalMonitorStateException`"
+                ],
+                correctIndex: 0,
+                explanation: "`lock()` 會阻塞直到取得鎖定（`void`）；`tryLock()` 會立即回傳 `boolean`（此外，讀鎖不可直接升級為寫鎖，否則會造成死鎖）。"
+            },
+            {
+                id: 25,
+                category: "多執行緒與併發控制",
+                question: "關於 Java 虛擬執行緒（Virtual Threads），下列敘述何者正確？",
+                code: "",
+                options: [
+                    "虛擬執行緒永遠是 daemon 執行緒，且底層是掛載在平台執行緒（carrier thread）上執行",
+                    "呼叫虛擬執行緒的 `setPriority(Thread.MAX_PRIORITY)` 可有效提升其排程優先權",
+                    "虛擬執行緒預設是非守護執行緒（non-daemon），會阻止 JVM 結束",
+                    "虛擬執行緒無法使用 `ThreadLocal` 變數"
+                ],
+                correctIndex: 0,
+                explanation: "虛擬執行緒永遠是 daemon 執行緒、呼叫 `setPriority` 無效（固定為 `NORM_PRIORITY`），且由 carrier thread 執行。"
+            },
+            {
+                id: 26,
+                category: "多執行緒與併發控制",
+                question: "多執行緒環境下，若將一個共享的 `int` 變數宣告為 `volatile int count = 0;`，並由 10 個執行緒各執行 1000 次 `count++`，最終結果為何？",
+                code: "",
+                options: [
+                    "結果可能小於 `10000`，因為 `count++` 不是原子操作",
+                    "結果必定等於 `10000`，因為 `volatile` 具備鎖定機制",
+                    "編譯錯誤，`volatile` 不可用於基本型別",
+                    "拋出 `ConcurrentModificationException`"
+                ],
+                correctIndex: 0,
+                explanation: "`volatile` 僅保證記憶體可見性（Visibility），不保證複合操作 `count++`（讀取-修改-寫入）的原子性。"
+            },
+            {
+                id: 27,
+                category: "I/O 串流、日期時間與模組化",
+                question: "比較 `java.io.PrintStream` 與 `java.io.PrintWriter`，下列敘述何者正確？",
+                code: "",
+                options: [
+                    "`PrintStream` 是位元組串流（OutputStream），`PrintWriter` 是字元串流（Writer）",
+                    "兩者皆繼承自 `java.io.Writer`",
+                    "`PrintStream` 在輸出發生 I/O 錯誤時會直接拋出受檢例外 `IOException`",
+                    "`PrintWriter` 無法指定字元編碼（Charset）"
+                ],
+                correctIndex: 0,
+                explanation: "`PrintStream` 繼承自 `OutputStream`（位元組串流），`PrintWriter` 繼承自 `Writer`（字元串流）。"
+            },
+            {
+                id: 28,
+                category: "I/O 串流、日期時間與模組化",
+                question: "使用 `Reader.read(char[] cbuf)` 讀取字元資料時，該方法的 `int` 回傳值代表什麼意義？",
+                code: "",
+                options: [
+                    "實際讀入陣列的字元個數，若已達串流結尾則回傳 `-1`",
+                    "陣列 `cbuf` 的總長度",
+                    "讀入的第一個字元的 Unicode 編碼值",
+                    "串流中尚未讀取的剩餘字元數"
+                ],
+                correctIndex: 0,
+                explanation: "實際讀入陣列的字元個數，若已達串流結尾（EOF）則回傳 `-1`。"
+            },
+            {
+                id: 29,
+                category: "I/O 串流、日期時間與模組化",
+                question: "關於 Java 物件序列化（Serialization）與反序列化（Deserialization），下列敘述何者正確？",
+                code: "",
+                options: [
+                    "被 `transient` 修飾的欄位在反序列化後，會還原為該型別的預設值（如 `0` 或 `null`）",
+                    "反序列化時會自動呼叫該可序列化類別的無參數建構子來初始化欄位",
+                    "自訂序列化邏輯的 `writeObject` 與 `readObject` 方法必須宣告為 `public` 才會被 JVM 呼叫",
+                    "靜態（`static`）欄位會隨著物件狀態一起被序列化儲存"
+                ],
+                correctIndex: 0,
+                explanation: "被 `transient` 修飾的欄位不參與序列化，反序列化後為預設值；反序列化不會呼叫可序列化類別的建構子；`readObject`/`writeObject` 必須是 `private`。"
+            },
+            {
+                id: 30,
+                category: "I/O 串流、日期時間與模組化",
+                question: "使用 `DateTimeFormatter.ofPattern(\"yyyy-mm-dd HH:MM:ss\")` 格式化 `LocalDateTime.of(2026, 5, 10, 14, 30, 45)`，結果為何？",
+                code: "",
+                options: [
+                    "`2026-30-10 14:05:45`",
+                    "`2026-05-10 14:30:45`",
+                    "`2026-30-10 02:05:45`",
+                    "拋出 `DateTimeException`"
+                ],
+                correctIndex: 0,
+                explanation: "`2026-30-10 14:05:45`（大寫 `MM` 是月份、小寫 `mm` 才是分鐘，這是經典高頻陷阱）。"
+            },
+            {
+                id: 31,
+                category: "I/O 串流、日期時間與模組化",
+                question: "在美國日光節約時間（DST）春季撥快一小時的切換點（凌晨 01:30 之後的 1 小時直接跳到 03:00），對 `ZonedDateTime`（2026-03-08T01:30-05:00[America/New_York]）呼叫 `.plusHours(1)`，本地時間（LocalTime）會變成幾點？",
+                code: "",
+                options: [
+                    "`03:30`",
+                    "`02:30`",
+                    "`01:30`",
+                    "拋出 `DateTimeException`"
+                ],
+                correctIndex: 0,
+                explanation: "`03:30`（`ZonedDateTime.plusHours` 是絕對時間運算，經過 DST 切換點時本地時間會隨之跳轉）。"
+            },
+            {
+                id: 32,
+                category: "I/O 串流、日期時間與模組化",
+                question: "比較 `java.time.Period` 與 `java.time.Duration`，下列哪一個操作是合法且不會在執行期拋出例外的？",
+                code: "",
+                options: [
+                    "`LocalDateTime.now().plus(Period.ofMonths(2))`",
+                    "`LocalDate.now().plus(Duration.ofHours(5))`",
+                    "`LocalTime.now().plus(Period.ofDays(1))`",
+                    "`Instant.now().plus(Period.ofWeeks(1))`"
+                ],
+                correctIndex: 0,
+                explanation: "`Period` 為日期期間，不可用於僅有時間的 `LocalTime` 或 `Instant`；`Duration` 為時間期間，不可用於僅有日期的 `LocalDate`。"
+            },
+            {
+                id: 33,
+                category: "I/O 串流、日期時間與模組化",
+                question: "在 Java 模組描述檔 `module-info.java` 中，若模組 A 希望讓模組 B 能夠在執行期透過反射（Reflection）存取其私有（private）成員，但又不想讓其他模組存取，應該使用哪一個指令？",
+                code: "",
+                options: [
+                    "`opens com.example.internal to moduleB;`",
+                    "`exports com.example.internal to moduleB;`",
+                    "`requires transitive moduleB;`",
+                    "`provides com.example.internal with moduleB;`"
+                ],
+                correctIndex: 0,
+                explanation: "`opens` 開放套件給執行期反射存取，`to` 可限定特定模組；`exports` 僅開放編譯期與執行期的 `public` 型別。"
+            },
+            {
+                id: 34,
+                category: "語法基礎、型別與初始化",
+                question: "執行下列程式碼後，螢幕上會印出什麼？",
+                code: "boolean b1 = Boolean.valueOf(\"1\");\nboolean b2 = Boolean.valueOf(\"TRUE\");\nint num = Integer.valueOf(\"a\", 16);\nSystem.out.println(b1 + \" \" + b2 + \" \" + num);",
+                options: [
+                    "`false true 10`",
+                    "`true true 10`",
+                    "`false false 10`",
+                    "拋出 `NumberFormatException`"
+                ],
+                correctIndex: 0,
+                explanation: "`Boolean.valueOf` 忽略大小寫只認 `\"true\"`，`\"1\"` 回傳 `false`；`Integer.valueOf(\"a\", 16)` 以 16 進位解析得到 `10`。"
+            },
+            {
+                id: 35,
+                category: "語法基礎、型別與初始化",
+                question: "執行下列位元運算與邏輯運算程式碼後，輸出結果為何？",
+                code: "int a = 5;\nint b = ~a;\nint c = 10;\nif (a > 10 & ++c > 10) {}\nSystem.out.println(b + \" \" + c);",
+                options: [
+                    "`-6 11`",
+                    "`-5 10`",
+                    "`-6 10`",
+                    "`-5 11`"
+                ],
+                correctIndex: 0,
+                explanation: "位元反轉公式 `~n = -n - 1` 得 `-6`；單個 `&` 為不短路運算，右側 `++c` 仍會執行使 `c` 變為 `11`。"
+            },
+            {
+                id: 36,
+                category: "語法基礎、型別與初始化",
+                question: "若類別中只有一個方法 `void compute(float f)`，當執行 `compute(3.14);` 時會發生什麼情況？",
+                code: "",
+                options: [
+                    "編譯錯誤，無法將 `double` 自動轉換為 `float`",
+                    "編譯成功，`3.14` 自動窄化為 `float`",
+                    "執行期拋出 `ClassCastException`",
+                    "編譯成功，但數值會被截斷為 `3.0f`"
+                ],
+                correctIndex: 0,
+                explanation: "浮點數字面值（如 `3.14`）預設為 `double`，Java 不會自動將 `double` 窄化成 `float`。"
+            },
+            {
+                id: 37,
+                category: "語法基礎、型別與初始化",
+                question: "在一個類別中宣告了 `private final int value;`，若該類別有兩個建構子，下列哪種寫法可以通過編譯？",
+                code: "",
+                options: [
+                    "在實例初始化區塊中給 `value` 賦值，且兩個建構子內部都不再對 `value` 賦值",
+                    "僅在第一個建構子中給 `value` 賦值，第二個建構子不賦值也不呼叫 `this()`",
+                    "在實例初始化區塊中給 `value` 賦值，並在建構子中再次修改 `value` 的值",
+                    "不在任何地方賦值，讓 `value` 自動取得預設值 `0`"
+                ],
+                correctIndex: 0,
+                explanation: "`final` 實例欄位必須在每個建構路徑中被明確賦值且僅能賦值一次。"
+            },
+            {
+                id: 38,
+                category: "語法基礎、型別與初始化",
+                question: "下列哪一段 `var` 的使用情境會導致編譯錯誤？",
+                code: "",
+                options: [
+                    "`var x = 10; x = \"Hello\";`",
+                    "`for (var item : List.of(\"A\", \"B\")) { System.out.println(item); }`",
+                    "`try (var in = new FileInputStream(\"a.txt\")) { }`",
+                    "`var map = new HashMap<String, List<Integer>>();`"
+                ],
+                correctIndex: 0,
+                explanation: "`var` 是編譯期靜態型別推斷，一旦在初始化時推斷為 `int`，之後不可再指派不相容的 `String`。"
+            },
+            {
+                id: 39,
+                category: "語法基礎、型別與初始化",
+                question: "在以下多載方法中，當呼叫 `run(42)` 時，會輸出什麼結果？",
+                code: "void run(Object o) { System.out.print(\"1\"); }\nvoid run(Number n) { System.out.print(\"2\"); }\nvoid run(Integer... i) { System.out.print(\"3\"); }",
+                options: [
+                    "`2`",
+                    "`1`",
+                    "`3`",
+                    "編譯錯誤"
+                ],
+                correctIndex: 0,
+                explanation: "`42` 在階段 2 裝箱為 `Integer` 後，依據最精確父型別匹配原則，優先選擇 `Number` 而非 `Object` 或 `varargs`。"
+            },
+            {
+                id: 40,
+                category: "語法基礎、型別與初始化",
+                question: "若子類別 `Child` 繼承父類別 `Parent`，兩者皆包含 `static` 初始化區塊、實例初始化區塊與建構子。建立 `new Child()` 時，下列哪兩個區塊的執行順序是正確的？",
+                code: "",
+                options: [
+                    "`Parent` 實例區塊 → `Parent` 建構子 → `Child` 實例區塊 → `Child` 建構子",
+                    "`Child` 實例區塊 → `Parent` 實例區塊 → `Parent` 建構子 → `Child` 建構子",
+                    "`Parent` 建構子 → `Parent` 實例區塊 → `Child` 建構子 → `Child` 實例區塊",
+                    "`Parent` 實例區塊 → `Child` 實例區塊 → `Parent` 建構子 → `Child` 建構子"
+                ],
+                correctIndex: 0,
+                explanation: "子類別建構子第一行隱含呼叫 `super()`，因此父類別的實例初始化與建構子會先完整執行。"
+            },
+            {
+                id: 41,
+                category: "物件導向、Record 與 Enum",
+                question: "關於 Java 介面中的 `default` 方法與 `static` 方法，下列哪一個宣告能通過編譯？",
+                code: "",
+                options: [
+                    "`private static void secretHelper() {}`",
+                    "`default static void helper() {}`",
+                    "`final default void helper() {}`",
+                    "`protected void helper() {}`"
+                ],
+                correctIndex: 0,
+                explanation: "Java 9 起介面支援 `private` 與 `private static` 方法；`default` 不可與 `static` 或 `final` 混用，介面亦不支援 `protected`。"
+            },
+            {
+                id: 42,
+                category: "物件導向、Record 與 Enum",
+                question: "觀察以下包含 `record` 覆寫方法的定義，關於此 `record` 的行為，下列敘述何者正確？",
+                code: "record Person(String name, int age) {\n    @Override\n    public String name() {\n        return name.toUpperCase();\n    }\n}",
+                options: [
+                    "編譯成功，呼叫 `p.name()` 會回傳大寫字串，但 `p.toString()` 仍印出原始傳入的 `name`",
+                    "編譯錯誤，不允許覆寫 `record` 自動產生的 accessor 方法",
+                    "編譯成功，呼叫 `p.name()` 與 `p.toString()` 都會輸出大寫字串",
+                    "編譯錯誤，`record` 的所有方法隱含 `final` 不可覆寫"
+                ],
+                correctIndex: 0,
+                explanation: "`record` 允許覆寫 accessor、`toString`、`equals` 或 `hashCode`，但自動產生的 `toString()` 直接讀取內部元件欄位值。"
+            },
+            {
+                id: 43,
+                category: "物件導向、Record 與 Enum",
+                question: "在以下 `enum` 定義中，若在程式兩處分別取得 `Counter c1 = Counter.INSTANCE;` 與 `Counter c2 = Counter.INSTANCE;`，並執行 `c1.inc();`，則 `c2.get()` 的值為何？",
+                code: "enum Counter {\n    INSTANCE;\n    private int val = 0;\n    public void inc() { val++; }\n    public int get() { return val; }\n}",
+                options: [
+                    "`1`",
+                    "`0`",
+                    "編譯錯誤，`enum` 不可定義非靜態實例欄位",
+                    "執行期拋出 `IllegalStateException`"
+                ],
+                correctIndex: 0,
+                explanation: "`1`（Enum 常數在 JVM 中為單例，所有參照指向同一個實例，實例欄位狀態會被共享）。"
+            },
+            {
+                id: 44,
+                category: "Pattern Matching 與例外處理",
+                question: "執行下列程式碼（Java 21）時，會發生什麼結果？",
+                code: "Object obj = null;\nswitch (obj) {\n    case String s -> System.out.println(\"String\");\n    default -> System.out.println(\"Default\");\n}",
+                options: [
+                    "拋出 `NullPointerException`",
+                    "印出 `Default`",
+                    "印出 `String`",
+                    "編譯錯誤，必須加上 `case null` 才能通過編譯"
+                ],
+                correctIndex: 0,
+                explanation: "拋出 `NullPointerException`（Pattern Matching `switch` 中若未明寫 `case null`，傳入 `null` 會直接拋出 `NullPointerException`）。"
+            },
+            {
+                id: 45,
+                category: "集合框架與 Stream API",
+                question: "使用 `TreeSet` 儲存元素時，若對一個非空的 `TreeSet<String>` 呼叫 `treeSet.addFirst(\"Z\")`，會發生什麼結果？",
+                code: "",
+                options: [
+                    "拋出 `UnsupportedOperationException`",
+                    "`\"Z\"` 會被強制放到集合的第一個位置，破壞原本的自然排序",
+                    "`\"Z\"` 會被加入並自動依照字母順序重新排列",
+                    "編譯錯誤，`TreeSet` 沒有 `addFirst` 方法"
+                ],
+                correctIndex: 0,
+                explanation: "`TreeSet` 實作了 `SequencedSet`，但因元素順序由比較器決定，不支援指定位置的 `addFirst` / `addLast` 操作。"
+            },
+            {
+                id: 46,
+                category: "集合框架與 Stream API",
+                question: "當需要將 `List<List<String>> nested = List.of(List.of(\"A\", \"B\"), List.of(\"C\"));` 轉換為包含 `\"A\", \"B\", \"C\"` 的單層 `Stream<String>` 時，應該使用哪一個操作？",
+                code: "",
+                options: [
+                    "`nested.stream().flatMap(List::stream)`",
+                    "`nested.stream().map(List::stream)`",
+                    "`nested.stream().mapMulti((list, consumer) -> list.stream())`",
+                    "`nested.stream().reduce(Stream::concat)`"
+                ],
+                correctIndex: 0,
+                explanation: "`map` 會產生 `Stream<Stream<String>>`，`flatMap` 才能將巢狀串流攤平為單層 `Stream<String>`。"
+            },
+            {
+                id: 47,
+                category: "多執行緒與併發控制",
+                question: "在多執行緒程式中，若執行緒 A 正在執行純 CPU 運算迴圈（未呼叫 `sleep` 或 `wait`），此時執行緒 B 呼叫 `threadA.interrupt()`，會發生什麼情況？",
+                code: "",
+                options: [
+                    "執行緒 A 的中斷狀態旗標（interrupt status）被設為 `true`，但仍繼續執行直到自行檢查該旗標",
+                    "執行緒 A 會立即強制終止並拋出 `InterruptedException`",
+                    "執行緒 A 的狀態會立即變為 `TERMINATED`",
+                    "執行緒 B 會被阻塞直到執行緒 A 結束運算"
+                ],
+                correctIndex: 0,
+                explanation: "`interrupt()` 只會設定中斷旗標，不會強制中斷正在運行的執行緒，需由執行緒自行檢查 `isInterrupted()`。"
+            },
+            {
+                id: 48,
+                category: "I/O 串流、日期時間與模組化",
+                question: "關於 `Writer.write(char[] cbuf)` 方法的行為，下列敘述何者正確？",
+                code: "",
+                options: [
+                    "它會將整個 `cbuf` 字元陣列的所有元素寫入串流，且回傳型別為 `void`",
+                    "它會回傳實際寫入串流的字元個數（`int`）",
+                    "它只會寫入陣列中遇到第一個 `\\0` 空字元之前的內容",
+                    "它只能用於寫入 ASCII 編碼的字元"
+                ],
+                correctIndex: 0,
+                explanation: "它會將整個 `cbuf` 字元陣列的所有元素寫入串流，且回傳型別為 `void`（與 `Reader.read(char[])` 回傳 `int` 不同）。"
+            },
+            {
+                id: 49,
+                category: "I/O 串流、日期時間與模組化",
+                question: "執行下列 `LocalDate` 程式碼後，印出的日期為何？",
+                code: "LocalDate date = LocalDate.of(2026, 1, 31);\ndate.plusMonths(1);\nSystem.out.println(date);",
+                options: [
+                    "`2026-01-31`",
+                    "`2026-02-28`",
+                    "`2026-03-03`",
+                    "拋出 `DateTimeException`"
+                ],
+                correctIndex: 0,
+                explanation: "`LocalDate` 是不可變物件，`plusMonths(1)` 會回傳新的物件，原變數 `date` 不受影響；若接收回傳值則會自動調整為 `2026-02-28`。"
+            },
+            {
+                id: 50,
+                category: "I/O 串流、日期時間與模組化",
+                question: "在 `module-info.java` 中，若模組 `app.main` 需要使用 `java.sql` 模組中的類別，並將自身的 `com.app.api` 套件公開給其他模組使用，下列哪組指令是正確的？",
+                code: "",
+                options: [
+                    "`requires java.sql;` 與 `exports com.app.api;`",
+                    "`requires java.sql.Connection;` 與 `exports com.app.api.*;`",
+                    "`imports java.sql;` 與 `opens com.app.api;`",
+                    "`uses java.sql;` 與 `provides com.app.api;`"
+                ],
+                correctIndex: 0,
+                explanation: "`requires` 後面接模組名稱（`java.sql`），`exports` 後面接套件名稱（`com.app.api`）。"
+            }
+        ];
+
+        const state = {
+            mode: 'practice',
+            selectedCategory: 'ALL',
+            selectedStatus: 'ALL',
+            searchQuery: '',
+            userAnswers: {}
+        };
+
+        const categories = [...new Set(examData.map(q => q.category))];
+        const categoryCounts = categories.map(cat => examData.filter(q => q.category === cat).length);
+
+        let topicChartInstance = null;
+        let accuracyChartInstance = null;
+
+        function formatInlineCode(text) {
+            return text.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 mx-0.5 bg-stone-100 text-amber-800 border border-stone-200 rounded text-xs font-mono">$1</code>');
+        }
+
+        function wrapLabel(str, maxLen = 16) {
+            if (str.length <= maxLen) return str;
+            const words = str.split('');
+            const lines = [];
+            let currentLine = '';
+            for (const ch of words) {
+                if (currentLine.length >= maxLen) {
+                    lines.push(currentLine);
+                    currentLine = ch;
+                } else {
+                    currentLine += ch;
+                }
+            }
+            if (currentLine) lines.push(currentLine);
+            return lines;
+        }
+
+        function initCategoryDropdown() {
+            const select = document.getElementById('categoryFilter');
+            categories.forEach((cat, idx) => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = `${cat} (${categoryCounts[idx]} 題)`;
+                select.appendChild(opt);
+            });
+        }
+
+        function initCharts() {
+            const palette = ['#334155', '#d97706', '#059669', '#0284c7', '#7c3aed', '#e11d48'];
+
+            const ctxTopic = document.getElementById('topicDistributionChart').getContext('2d');
+            topicChartInstance = new Chart(ctxTopic, {
+                type: 'doughnut',
+                data: {
+                    labels: categories.map(c => wrapLabel(c, 14)),
+                    datasets: [{
+                        data: categoryCounts,
+                        backgroundColor: palette,
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const clickedCategory = categories[index];
+                            state.selectedCategory = (state.selectedCategory === clickedCategory) ? 'ALL' : clickedCategory;
+                            document.getElementById('categoryFilter').value = state.selectedCategory;
+                            updateChartFilterUI();
+                            renderQuestions();
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 12,
+                                font: { size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => categories[items[0].dataIndex],
+                                label: (ctx) => ` 題數：${ctx.raw} 題 (${Math.round((ctx.raw / 50) * 100)}%)`
+                            }
+                        }
+                    }
+                }
+            });
+
+            const ctxAcc = document.getElementById('domainAccuracyChart').getContext('2d');
+            accuracyChartInstance = new Chart(ctxAcc, {
+                type: 'bar',
+                data: {
+                    labels: categories.map(c => wrapLabel(c, 12)),
+                    datasets: [{
+                        label: '答對率 (%)',
+                        data: categories.map(() => 0),
+                        backgroundColor: '#059669',
+                        borderRadius: 6,
+                        barThickness: 18
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            min: 0,
+                            max: 100,
+                            grid: { color: '#e7e5e4' },
+                            ticks: { font: { size: 11 } }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => categories[items[0].dataIndex],
+                                label: (ctx) => {
+                                    const cat = categories[ctx.dataIndex];
+                                    const catQs = examData.filter(q => q.category === cat);
+                                    const answered = catQs.filter(q => state.userAnswers[q.id] !== undefined);
+                                    const correct = answered.filter(q => state.userAnswers[q.id] === q.correctIndex);
+                                    return ` 正確率：${ctx.raw}% (${correct.length}/${answered.length} 已作答)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateChartFilterUI() {
+            const btn = document.getElementById('btnClearChartFilter');
+            if (state.selectedCategory !== 'ALL') {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        function updateAnalytics() {
+            const answeredIds = Object.keys(state.userAnswers).map(Number);
+            const totalAnswered = answeredIds.length;
+            const totalCorrect = answeredIds.filter(id => {
+                const q = examData.find(item => item.id === id);
+                return q && state.userAnswers[id] === q.correctIndex;
+            }).length;
+            const totalWrong = totalAnswered - totalCorrect;
+            const accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+
+            document.getElementById('statAnswered').textContent = totalAnswered;
+            document.getElementById('progressBar').style.width = `${(totalAnswered / 50) * 100}%`;
+            document.getElementById('statCorrect').textContent = totalCorrect;
+            document.getElementById('statWrong').textContent = totalWrong;
+            document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+
+            const badge = document.getElementById('statStatusBadge');
+            if (totalAnswered === 0) {
+                badge.textContent = '認證及格標準參考：68%';
+                badge.className = 'text-xs text-stone-500 mt-1';
+            } else if (accuracy >= 68) {
+                badge.textContent = '🎉 已達認證及格標準 (≥68%)';
+                badge.className = 'text-xs font-semibold text-emerald-700 mt-1';
+            } else {
+                badge.textContent = '⚠️ 低於及格標準 (68%)，建議加強複習';
+                badge.className = 'text-xs font-semibold text-amber-700 mt-1';
+            }
+
+            if (accuracyChartInstance) {
+                const newAccData = categories.map(cat => {
+                    const catQs = examData.filter(q => q.category === cat);
+                    const answered = catQs.filter(q => state.userAnswers[q.id] !== undefined);
+                    if (answered.length === 0) return 0;
+                    const correct = answered.filter(q => state.userAnswers[q.id] === q.correctIndex);
+                    return Math.round((correct.length / answered.length) * 100);
+                });
+                accuracyChartInstance.data.datasets[0].data = newAccData;
+                accuracyChartInstance.data.datasets[0].backgroundColor = newAccData.map(val => val >= 68 ? '#059669' : (val > 0 ? '#d97706' : '#cbd5e1'));
+                accuracyChartInstance.update();
+            }
+        }
+
+        function handleOptionSelect(questionId, optionIndex) {
+            if (state.mode === 'review') return;
+            state.userAnswers[questionId] = optionIndex;
+            updateAnalytics();
+            renderQuestions();
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            const filtered = examData.filter(q => {
+                if (state.selectedCategory !== 'ALL' && q.category !== state.selectedCategory) return false;
+
+                const userAns = state.userAnswers[q.id];
+                if (state.selectedStatus === 'UNANSWERED' && userAns !== undefined) return false;
+                if (state.selectedStatus === 'CORRECT' && userAns !== q.correctIndex) return false;
+                if (state.selectedStatus === 'WRONG' && (userAns === undefined || userAns === q.correctIndex)) return false;
+
+                if (state.searchQuery.trim() !== '') {
+                    const kw = state.searchQuery.toLowerCase();
+                    const inQ = q.question.toLowerCase().includes(kw);
+                    const inCode = q.code.toLowerCase().includes(kw);
+                    const inExp = q.explanation.toLowerCase().includes(kw);
+                    const inOpts = q.options.some(o => o.toLowerCase().includes(kw));
+                    if (!inQ && !inCode && !inExp && !inOpts) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('visibleCount').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-stone-200 p-12 text-center">
+                        <div class="text-3xl mb-2">🔍</div>
+                        <h3 class="text-base font-bold text-slate-800">找不到符合條件的題目</h3>
+                        <p class="text-sm text-stone-500 mt-1">請嘗試調整知識領域、作答狀態篩選器，或清除搜尋關鍵字。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const optionLabels = ['A', 'B', 'C', 'D'];
+
+            filtered.forEach(q => {
+                const userAns = state.userAnswers[q.id];
+                const isAnswered = userAns !== undefined;
+                const isCorrect = isAnswered && userAns === q.correctIndex;
+                const showExplanation = state.mode === 'review' || isAnswered;
+
+                let statusBadge = '<span class="px-2 py-0.5 text-xs font-medium bg-stone-100 text-stone-600 rounded">未作答</span>';
+                if (isAnswered) {
+                    statusBadge = isCorrect
+                        ? '<span class="px-2 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-800 rounded">✓ 答對</span>'
+                        : '<span class="px-2 py-0.5 text-xs font-semibold bg-rose-100 text-rose-800 rounded">✕ 答錯</span>';
+                }
+
+                const card = document.createElement('article');
+                card.className = 'bg-white rounded-2xl border border-stone-200 p-6 shadow-sm transition hover:border-stone-300';
+
+                let codeBlockHtml = '';
+                if (q.code) {
+                    const escapedCode = q.code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                    codeBlockHtml = `
+                        <pre class="my-4 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs sm:text-sm overflow-x-auto leading-relaxed border border-slate-800"><code>${escapedCode}</code></pre>
+                    `;
+                }
+
+                const optionsHtml = q.options.map((optText, idx) => {
+                    let btnClass = 'border-stone-200 bg-stone-50/50 hover:bg-stone-100 text-stone-800';
+                    let indicatorClass = 'bg-white border-stone-300 text-stone-600';
+
+                    if (showExplanation) {
+                        if (idx === q.correctIndex) {
+                            btnClass = 'border-emerald-500 bg-emerald-50/80 text-emerald-950 font-medium';
+                            indicatorClass = 'bg-emerald-600 border-emerald-600 text-white';
+                        } else if (isAnswered && idx === userAns && userAns !== q.correctIndex) {
+                            btnClass = 'border-rose-400 bg-rose-50/80 text-rose-950';
+                            indicatorClass = 'bg-rose-600 border-rose-600 text-white';
+                        } else {
+                            btnClass = 'border-stone-200 bg-white text-stone-500 opacity-75';
+                        }
+                    }
+
+                    const cursorClass = state.mode === 'review' ? 'cursor-default' : 'cursor-pointer';
+
+                    return `
+                        <button type="button"
+                            data-qid="${q.id}"
+                            data-opt="${idx}"
+                            class="option-btn w-full text-left p-3.5 rounded-xl border transition flex items-start gap-3 ${btnClass} ${cursorClass}">
+                            <span class="flex-shrink-0 w-6 h-6 rounded-full border text-xs font-bold flex items-center justify-center mt-0.5 ${indicatorClass}">
+                                ${optionLabels[idx]}
+                            </span>
+                            <span class="text-sm leading-relaxed">${formatInlineCode(optText)}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                let explanationHtml = '';
+                if (showExplanation) {
+                    explanationHtml = `
+                        <div class="mt-5 p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-sm text-stone-800">
+                            <div class="font-bold text-amber-900 mb-1 flex items-center gap-1.5">
+                                <span>💡 核心考點與陷阱解析</span>
+                                <span class="text-xs font-normal text-amber-700">（正確答案：選項 ${optionLabels[q.correctIndex]}）</span>
+                            </div>
+                            <p class="leading-relaxed text-stone-700">${formatInlineCode(q.explanation)}</p>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center px-2.5 py-1 text-xs font-bold bg-slate-800 text-white rounded-md">
+                                第 ${q.id} 題
+                            </span>
+                            <span class="text-xs font-medium text-stone-500 bg-stone-100 px-2.5 py-1 rounded-md">
+                                ${q.category}
+                            </span>
+                        </div>
+                        <div>${statusBadge}</div>
+                    </div>
+                    <h3 class="text-base font-semibold text-slate-900 leading-relaxed">
+                        ${formatInlineCode(q.question)}
+                    </h3>
+                    ${codeBlockHtml}
+                    <div class="mt-4 space-y-2.5">
+                        ${optionsHtml}
+                    </div>
+                    ${explanationHtml}
+                `;
+
+                container.appendChild(card);
+            });
+
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const qid = Number(btn.getAttribute('data-qid'));
+                    const opt = Number(btn.getAttribute('data-opt'));
+                    handleOptionSelect(qid, opt);
+                });
+            });
+        }
+
+        function setMode(newMode) {
+            state.mode = newMode;
+            const btnPractice = document.getElementById('btnModePractice');
+            const btnReview = document.getElementById('btnModeReview');
+
+            if (newMode === 'practice') {
+                btnPractice.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-800 text-white shadow-sm transition hover:bg-slate-700';
+                btnReview.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-stone-100 text-stone-700 border border-stone-300 transition hover:bg-stone-200';
+            } else {
+                btnReview.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-slate-800 text-white shadow-sm transition hover:bg-slate-700';
+                btnPractice.className = 'px-4 py-2 text-sm font-medium rounded-lg bg-stone-100 text-stone-700 border border-stone-300 transition hover:bg-stone-200';
+            }
+            renderQuestions();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initCategoryDropdown();
+            initCharts();
+            updateAnalytics();
+            renderQuestions();
+
+            document.getElementById('btnModePractice').addEventListener('click', () => setMode('practice'));
+            document.getElementById('btnModeReview').addEventListener('click', () => setMode('review'));
+
+            document.getElementById('btnReset').addEventListener('click', () => {
+                state.userAnswers = {};
+                updateAnalytics();
+                renderQuestions();
+            });
+
+            document.getElementById('categoryFilter').addEventListener('change', (e) => {
+                state.selectedCategory = e.target.value;
+                updateChartFilterUI();
+                renderQuestions();
+            });
+
+            document.getElementById('btnClearChartFilter').addEventListener('click', () => {
+                state.selectedCategory = 'ALL';
+                document.getElementById('categoryFilter').value = 'ALL';
+                updateChartFilterUI();
+                renderQuestions();
+            });
+
+            document.getElementById('statusFilter').addEventListener('change', (e) => {
+                state.selectedStatus = e.target.value;
+                renderQuestions();
+            });
+
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                state.searchQuery = e.target.value;
+                renderQuestions();
+            });
+        });
+    </script>
+</body>
+</html>
