@@ -1285,7 +1285,9 @@ public class MainActivity extends AppCompatActivity {
 - ListView 對照 JList 的哪部分？
 - ArrayAdapter 對照 Swing 的哪個（ListModel / ListCellRenderer）？
 - setAdapter / notifyDataSetChanged 分別做什麼？
-給我一支迷你範例（String 陣列 + ArrayAdapter + setOnItemClickListener 用 4 參數 lambda）。
+給我一支Andorid ListView範例（String 陣列 + ArrayAdapter + setOnItemClickListener 用 4 參數 lambda）
+1. 建立新的MainActivity2.java
+2. 建立新的acitivty_main2.xml UI
 ```
 
 > 對照 `02_Day2_Complete.md` 第 6、8 章。先把「資料 ↔ Adapter ↔ 列表」三者的關係搞懂。
@@ -1473,7 +1475,7 @@ ListView 較舊、效能不佳 → 現代 App 用 **RecyclerView**（彈性大�
 
 ```groovy
 // app/build.gradle（Module level）的 dependencies {} 區塊加這行：
-implementation 'androidx.recyclerview:recyclerview:1.3.2'
+implementation 'androidx.recyclerview:recyclerview:1.4.0'
 ```
 
 **6 個步驟**：
@@ -1489,6 +1491,185 @@ implementation 'androidx.recyclerview:recyclerview:1.3.2'
 
 > ⚠️ 最常見錯誤：**忘記呼叫 `setLayoutManager`** → RecyclerView 顯示空白（不崩潰）。
 
+---
+
+# 
+
+# 1) app/build.gradle（確認有 RecyclerView 依賴）
+```groovy
+dependencies {
+    implementation "androidx.recyclerview:recyclerview:1.4.0"
+}
+```
+---
+# 2) res/layout/activity_main.xml（Step 1：加入 RecyclerView）
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+3) res/layout/row_item.xml（Step 2：每列外觀）
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/txtTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#000000"
+        android:textSize="18sp" />
+
+</LinearLayout>
+```
+---
+
+# 4) ItemAdapter.java（Step 3 + Step 4：ViewHolder + Adapter）
+
+```java
+
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.List;
+
+public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ItemViewHolder> {
+
+    private final List<String> items;
+
+    public ItemAdapter(List<String> items) {
+        this.items = items;
+    }
+
+    // Step 3: ViewHolder 記住每列 View 參考
+    public static class ItemViewHolder extends RecyclerView.ViewHolder {
+        TextView txtTitle;
+
+        public ItemViewHolder(@NonNull View itemView) {
+            super(itemView);
+            txtTitle = itemView.findViewById(R.id.txtTitle);
+        }
+    }
+```
+---
+```java
+    // 建立一列的 View
+    @NonNull
+    @Override
+    public ItemViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.row_item, parent, false);
+        return new ItemViewHolder(view);
+    }
+
+    // 資料綁定到該列
+    @Override
+    public void onBindViewHolder(@NonNull ItemViewHolder holder, int position) {
+        holder.txtTitle.setText(items.get(position));
+    }
+
+    // 資料筆數
+    @Override
+    public int getItemCount() {
+        return items.size();
+    }
+
+    // 供 Step 6 滑動刪除使用
+    public void removeAt(int position) {
+        items.remove(position);
+        notifyItemRemoved(position);
+    }
+}
+```
+---
+
+# 5) MainActivity.java（Step 5：設定 LayoutManager + Adapter；含 Step 6 選配）
+```java
+
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class MainActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        RecyclerView recyclerView = findViewById(R.id.recyclerView);
+
+        // 測試資料
+        List<String> data = new ArrayList<>(Arrays.asList(
+                "項目 1",
+                "項目 2",
+                "項目 3",
+                "項目 4",
+                "項目 5"
+        ));
+```
+---
+
+```java
+
+        ItemAdapter adapter = new ItemAdapter(data);
+
+        // Step 5（最易忘）：一定要同時設定 LayoutManager 和 Adapter
+        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        recyclerView.setAdapter(adapter);
+
+        // Step 6（選配）：左右滑動刪除
+        ItemTouchHelper.SimpleCallback swipeHandler =
+                new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT) {
+                    @Override
+                    public boolean onMove(@NonNull RecyclerView recyclerView,
+                                          @NonNull RecyclerView.ViewHolder viewHolder,
+                                          @NonNull RecyclerView.ViewHolder target) {
+                        return false; // 不處理拖曳排序
+                    }
+
+                    @Override
+                    public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+                        int position = viewHolder.getBindingAdapterPosition();
+                        if (position != RecyclerView.NO_POSITION) {
+                            adapter.removeAt(position);
+                        }
+                    }
+                };
+
+        new ItemTouchHelper(swipeHandler).attachToRecyclerView(recyclerView);
+    }
+}
+```
 ---
 
 # AI 動手做｜提示 6：RecyclerView 六步驟（指南 §7）
@@ -1622,173 +1803,7 @@ recyclerView.setAdapter(new FruitAdapter(fruits));
 
 ---
 
-# 第 8 章　資料容器：ArrayList（取代陣列）
-
-```java
-ArrayList<String> todoList = new ArrayList<>();
-todoList.add("寫 Day2 筆記");
-todoList.add("練習 Intent");
-
-// 改動資料後 → 通知畫面重繪
-adapter.notifyDataSetChanged();
-```
-
-**🔍 解說**
-
-- `ArrayList` 可動態增刪、方便與 `ArrayAdapter` 搭配，是清單 App 的主角
-- **記憶口訣：「改容器 → `notifyDataSetChanged()`」**——不管新增或刪除，最後都要呼叫，畫面才會更新
-- ⚡ 對照 Swing `DefaultListModel.add()` 後自動更新；Android 要**手動**呼叫
-
----
-
-# ⭐ 第 8 章　完整範例：可增刪的待辦清單（arraydemo）
-
-套件 `com.example.arraydemo`，**2 支檔案**。
-
-**activity_main.xml**（水平輸入列 + ListView）：
-
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="8dp">
-    <!-- 水平列：EditText 撐滿剩餘寬度，按鈕靠右 -->
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal">
-        <EditText android:id="@+id/etInput"
-            android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:hint="輸入待辦事項"/>
-        <Button android:id="@+id/btnAdd" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:text="新增"/>
-    </LinearLayout>
-    <ListView android:id="@+id/listView"
-        android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1"/>
-</LinearLayout>
-```
-
-**🔍 解說**
-- 上方水平 `LinearLayout`：`EditText` 用 `0dp + weight=1` 撐滿，按鈕靠右。
-- 下方 `ListView` 用 `0dp + weight=1` 吃掉剩餘高度。
-- 所有元件都有 `id`，Java 端才能 `findViewById`。
-
----
-
-# ⭐ 第 8 章　完整範例：arraydemo MainActivity
-
-**MainActivity.java**（含 import）：
-
-```java
-package com.example.arraydemo;
-import android.os.Bundle; import android.widget.*;
-import androidx.appcompat.app.AlertDialog; import androidx.appcompat.app.AppCompatActivity;
-import java.util.ArrayList;
-public class MainActivity extends AppCompatActivity {
-    final ArrayList<String> data = new ArrayList<>();
-    ArrayAdapter<String> adapter;
-    @Override protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState); setContentView(R.layout.activity_main);
-        EditText etInput  = findViewById(R.id.etInput);
-        Button btnAdd     = findViewById(R.id.btnAdd);
-        ListView listView = findViewById(R.id.listView);
-        adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, data);
-        listView.setAdapter(adapter);
-        btnAdd.setOnClickListener(v -> {
-            String text = etInput.getText().toString().trim();
-            if (text.isEmpty()) { Toast.makeText(this,"請先輸入文字",Toast.LENGTH_SHORT).show(); return; }
-            data.add(text); adapter.notifyDataSetChanged(); etInput.setText("");
-        });
-        listView.setOnItemLongClickListener((parent, view, position, id) -> {
-            new AlertDialog.Builder(this).setTitle("確認刪除")
-                .setMessage("確定要刪除「" + data.get(position) + "」嗎？")
-                .setPositiveButton("確定",(d,w)->{data.remove(position);adapter.notifyDataSetChanged();})
-                .setNegativeButton("取消",null).show();
-            return true;
-        });
-    }
-}
-```
-
----
-
-# 🔍 解說：arraydemo（MainActivity）
-
-- `data` 與 `adapter` 都是欄位，讓點擊事件與其他方法共用同一份資料。
-- 新增：檢查空白 → `data.add` → `notifyDataSetChanged` → 清空輸入框。
-- 長按：`AlertDialog` 確認後 `data.remove(position)`，再刷新。
-- `setOnItemLongClickListener` 回傳 `true`，事件才不會被點擊事件吃掉。
-
----
-
-# ⭐ 第 8 章　範例實作：ArrayList 三步驟（基礎）
-
-```java
-ArrayList<String> data = new ArrayList<>();
-data.add("第一筆");
-data.add("第二筆");
-
-ArrayAdapter<String> adapter = new ArrayAdapter<>(
-        this, android.R.layout.simple_list_item_1, data);
-listView.setAdapter(adapter);
-
-btnAdd.setOnClickListener(v -> {
-    data.add("新資料");
-    adapter.notifyDataSetChanged();
-});
-
-listView.setOnItemLongClickListener((parent, view, position, id) -> {
-    data.remove(position);
-    adapter.notifyDataSetChanged();
-    return true;
-});
-```
-
-重點口訣：改 `ArrayList` 後，必須 `notifyDataSetChanged()`。
-
-**🔍 解說**
-- 步驟 1：建立 `ArrayList` 並放入初始資料。
-- 步驟 2：`ArrayAdapter` 包住同一份 list，`setAdapter` 接上 ListView。
-- 步驟 3：新增 / 刪除後 `notifyDataSetChanged()`，畫面才會更新。
-
----
-
-# 第 9 章　Dialog：AlertDialog（取代 JOptionPane 彈窗）
-
-```java
-new AlertDialog.Builder(this)
-        .setTitle("確認")
-        .setMessage("確定要刪除嗎？")
-        .setPositiveButton("確定", (dialog, which) -> {
-            // 按確定要做的事
-        })
-        .setNegativeButton("取消", null)
-        .show();
-```
-
-**🔍 解說**
-
-- **流式（Builder）寫法**：一行串一行「組裝」，最後 `.show()` 才彈出
-- `setPositiveButton("確定", (dialog, which) -> {...})`：第二參數是 `DialogInterface.OnClickListener`（**單一方法介面 → lambda**）
-- `setNegativeButton("取消", null)`：`null` = 按下直接關閉、不做任何事
-- ⚡ ≈ Swing 的 `JOptionPane`
-
----
-
-# AI 動手做｜提示 7：學習 AlertDialog（指南 §8）
-
-```
-請用 JFrame 的 JOptionPane 對照，教我 Android 的 AlertDialog：
-- Builder 流式寫法（setTitle / setMessage / setPositiveButton / setNegativeButton / show）
-- setPositiveButton 的回呼為什麼能用 lambda（DialogInterface.OnClickListener 是單一方法介面）
-- setNegativeButton("取消", null) 的 null 代表甚麼
-給我一個「確認刪除」的迷你範例。
-```
-
-> 現在你已備齊所有元件：跳轉、傳值、回傳、列表、彈窗。接著是三支整合範例。
-
----
-
-# 第 10 章　完整範例一：待辦事項 Todo App（todoapp）
+# 第 8 章　完整範例一：待辦事項 Todo App（todoapp）
 
 > 套件 `com.example.todoapp`，**2 支檔案**。整合「ArrayList + ArrayAdapter + AlertDialog」
 
@@ -1895,7 +1910,7 @@ public class MainActivity extends AppCompatActivity {
 
 ---
 
-# AI 動手做｜9-1 待辦事項 Todo App 提示（指南 §9-1）
+# AI 動手做｜8-1 待辦事項 Todo App 提示（指南 §8-1）
 
 ```
 我學到「待辦事項 Todo App」，套件 com.example.todoapp，請幫我產出 2 支檔案：
@@ -1914,7 +1929,7 @@ public class MainActivity extends AppCompatActivity {
 
 ---
 
-# 第 11 章　完整範例二：商品編輯傳值（shopapp）
+# 第 9 章　完整範例二：商品編輯傳值（shopapp）
 
 > 套件 `com.example.shopapp`，**4 支檔案**。練習「A 開 B、B 回傳、A 顯示」**雙向閉環**。
 
@@ -2062,7 +2077,7 @@ public class EditActivity extends AppCompatActivity {
 
 ---
 
-# 第 12 章　完整範例三：顏色選擇器（RecyclerView + 回傳）
+# 第 10 章　完整範例三：顏色選擇器（RecyclerView + 回傳）
 
 > 套件 `com.example.colorpick`，**5 支 Java + 3 個 layout**。需加 recyclerview 依賴。
 
@@ -2204,7 +2219,7 @@ public class ColorListActivity extends AppCompatActivity {
 
 ---
 
-# AI 動手做｜9-3 顏色選擇器提示（指南 §9-3）
+# AI 動手做｜10-2 顏色選擇器提示（指南 §10-2）
 
 ```
 我學到「顏色選擇器」，套件 com.example.colorpick，需要 recyclerview 依賴，請幫我產出 5 支 Java + 3 個 layout：
@@ -2242,7 +2257,7 @@ public class ColorListActivity extends AppCompatActivity {
 
 ---
 
-# 第 13 章　自我測驗（先寫再對答案）
+# 第 11 章　自我測驗（先寫再對答案）
 
 1. `startActivity(intent)` 和 `startActivityForResult(intent, code)` 差別在哪？
 2. `getIntExtra("age", 0)` 的第二個參數 `0` 是什麼意思？
@@ -2294,26 +2309,5 @@ public class ColorListActivity extends AppCompatActivity {
 
 > 下一篇：Day 3（Room / SQLite / SharedPreferences 持久化 + 記帳 App 總成果）。
 
----
 
-# 本日小結
 
-今天你完成了：
-
-- **`Intent` 啟動新 Activity**（含完整 XML + Java + import）
-- **`putExtra`/`getExtra` 傳值**（senddata 4 支完整檔案）
-- **回傳結果**（新版 `registerForActivityResult` + 舊 `onActivityResult` 對照，含 import）
-- **系統功能 Intent**（撥號、開網頁，記得 `import android.net.Uri`）
-- **第 5.5 章 常用系統互動畫面**（日期/時間選擇、`Spinner`、單選/多選、`PickVisualMedia` / `OpenDocument` / `TakePicture` + `FileProvider`）
-- **`ListView` + `ArrayAdapter`**（listdemo 完整含 import）
-- **`RecyclerView`**（build.gradle 依賴 + 6 步驟 + 完整 Adapter + 最易忘 `setLayoutManager`）
-- **`ArrayList`**（動態容器；改資料後呼叫 `notifyDataSetChanged()`）
-- **`AlertDialog`**（Builder 流式 + `setPositiveButton` lambda 原理）
-- **4 支小範例**（jumpdemo / senddata / resultdemo / sysints，每支含完整 XML + Java + import）
-- **3 支整合範例**（todoapp / shopapp / colorpick，每支含所有檔案的完整可貼代碼）
-
-**本日重點操作清單**：① 新增 Activity（右鍵套件）② `ActivityResultLauncher` 宣告在**欄位層** ③ 改 `ArrayList` 後呼叫 `notifyDataSetChanged()` ④ RecyclerView 別忘 `setLayoutManager()` + `build.gradle` 依賴
-
-**明天（Day 3）**：用 SharedPreferences、SQLite/Room 把資料「永久存起來」，完成記帳 App。
-
-> 延伸閱讀：`Appendix_B_Lambda.md`（Lambda 對照）、`Appendix_G_Lifecycle.md`（生命週期）、`Appendix_H_Swing_vs_Android.md`。
